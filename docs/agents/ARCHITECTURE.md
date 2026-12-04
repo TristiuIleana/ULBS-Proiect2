@@ -14,6 +14,11 @@ All server-side services and backends run inside Docker containers.
 ```
 
 ## Parts
+
+The application architecture below describes the approved NestJS and React stack.
+The checkout targeted by this deployment workflow currently lacks the `server/`
+and `frontend/` sources referenced by the local `docker-compose.yml`.
+
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
 | Server | `server/` | Backend services and APIs | Database, Client |
@@ -42,7 +47,10 @@ All server-side services and backends run inside Docker containers.
 | `BOOKING_CHANGE_NOTICE_HOURS` | `.env` / `docker-compose.yml` | Appointment management | Integer from 0 to 720; default 24, invalid input falls back to 24 |
 
 ## Build, deploy, runtime
-Runs via Docker and Docker Compose. Refer to AGENTS.md section 2.
+The root `Dockerfile` runs a minimal HTTP server on port 8000. On pushes to
+`main`, [the deploy workflow](../../.github/workflows/deploy.yml) publishes the
+image to GHCR, then pulls and starts services using the production Compose file
+already on the remote host.
 
 ## Boundaries
 Container boundary isolates server services from host operating system (D-001).

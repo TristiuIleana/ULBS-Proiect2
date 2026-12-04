@@ -17,7 +17,7 @@
 
 ### C-001 · Server container interface
 - **Status:** approved
-- **Confirmed:** 2026-11-18
+- **Confirmed:** 2026-12-04
 - **Interface:** Docker / Docker Compose container definitions and port mappings
 - **Consumers:** Local development environment and host services
 - **Shape:** Exposed container ports, health check endpoints, environment variables

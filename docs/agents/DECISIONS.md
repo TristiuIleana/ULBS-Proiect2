@@ -31,7 +31,7 @@
 ## D-001 · Docker for all server components
 - **Status:** approved
 - **Date:** 2026-11-06
-- **Confirmed:** 2026-11-18
+- **Confirmed:** 2026-12-04
 - **Rule:** All server components, backend services, databases, and associated infrastructure must run in Docker containers (via Docker / Docker Compose).
 - **Why:** Ensures isolated, reproducible environments and clean separation from host OS dependencies.
 - **Rejected:** Running services directly on host OS without containerization.
@@ -43,7 +43,7 @@
 ## D-002 · Application stack NestJS PostgreSQL React in Docker
 - **Status:** approved
 - **Date:** 2026-11-18
-- **Confirmed:** 2026-11-18
+- **Confirmed:** 2026-12-04
 - **Rule:** The backend service is built using NestJS (TypeScript) with PostgreSQL (using ACID transactions and row-level locks for booking concurrency) and scheduled jobs via NestJS Schedule / BullMQ. The frontend is built as a separate React SPA (Vite + Tailwind CSS + FullCalendar). All services run containerized via Docker Compose.
 - **Why:** Provides robust modular architecture, strict type safety across the entire stack, reliable ACID transaction controls for preventing simultaneous double-booking, and clean responsive UI.
 - **Rejected:** Monolithic full-stack framework without container separation; Python/Django or PHP stacks without full TypeScript end-to-end typing.

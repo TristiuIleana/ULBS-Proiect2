@@ -22,6 +22,7 @@
 - PATTERN-014 · Normalizează telefonul RO la limita formularului · candidate
 - PATTERN-015 · Returnează politica zilei împreună cu disponibilitatea · candidate
 - PATTERN-017 · Folosește istoricul routerului cu accesul la document verificat · candidate
+- PATTERN-018 · Publică imaginea înainte de deploy · candidate
 
 ### [Test database](patterns/test-database.md)
 - PATTERN-016 · Izolează testele PostgreSQL care simulează timpul · candidate
@@ -30,7 +31,7 @@
 
 ## PATTERN-001 · Containerized server execution
 - **Status:** approved
-- **Confirmed:** 2026-11-18
+- **Confirmed:** 2026-12-04
 - **Use when:** Defining or launching backend services, databases, or API components.
 - **How:** Encapsulate runtime dependencies and configuration in Dockerfile and docker-compose.yml files.
 - **Example:** docs/agents/DECISIONS.md
@@ -176,3 +177,11 @@
 - **Example:** [HistoryNavButtons](https://github.com/TristiuIleana/ULBS-Proiect/blob/5e6650fcf4b8489d49f2631a2c175ce874c1e776/frontend/src/components/common/HistoryNavButtons.tsx) și [StaffArea](https://github.com/TristiuIleana/ULBS-Proiect/blob/5e6650fcf4b8489d49f2631a2c175ce874c1e776/frontend/src/main.tsx)
 - **Why:** Controalele urmăresc istoricul filei, iar solicitările pentru documentele interne trec prin verificarea de acces existentă.
 - **Source:** Implementarea navigării rapide · confidence high
+
+## PATTERN-018 · Publică imaginea înainte de deploy
+- **Status:** candidate
+- **Use when:** Un workflow publică o imagine și actualizează o instalare Docker Compose de pe altă gazdă.
+- **How:** Rulează comenzile Compose prin SSH după ce publicarea imaginii în registru a reușit.
+- **Example:** [.github/workflows/deploy.yml](../../.github/workflows/deploy.yml)
+- **Why:** Gazda poate descărca imaginea publicată de workflow înainte de actualizarea serviciilor.
+- **Source:** Implementarea workflow-ului de deploy · confidence high
