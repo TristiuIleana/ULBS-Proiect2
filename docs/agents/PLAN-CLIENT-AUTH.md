@@ -2,7 +2,7 @@
 
 **Proiect:** Beauty Studio · P01
 **Dimensiune:** M · Două mock-up-uri conectate printr-o sesiune demo
-**Stadiu:** Documentare retrospectivă a implementărilor din `fae02c7` și `8a0af79`, consemnate în sesiunile 16 și 17. Statutul din registrul de design este `approved` pentru `DS-pub-booking` și `draft` pentru `DS-pub-auth`. [Jurnal](../../AI_LOG.md) · [Registru](../design/registry.yaml)
+**Stadiu:** Documentare retrospectivă a implementărilor din `fae02c7` și `8a0af79`, consemnate în sesiunile 16 și 17. Statutul din registrul de design este `approved` pentru `DS-pub-booking` și `draft` pentru `DS-pub-auth`. [Jurnal](https://github.com/TristiuIleana/ULBS-Proiect/blob/5e6650fcf4b8489d49f2631a2c175ce874c1e776/AI_LOG.md) · [Registru](https://github.com/TristiuIleana/ULBS-Proiect/blob/5e6650fcf4b8489d49f2631a2c175ce874c1e776/docs/design/registry.yaml)
 
 ## Abordare și secvență
 
@@ -22,13 +22,13 @@ Cu sesiunea activă, „Programare nouă cu −10%” deschide `DS-pub-booking.h
 
 | Fișier | Rol în implementare |
 | --- | --- |
-| [DS-pub-booking.html](../design/mocks/DS-pub-booking.html) | Linkurile de cont și echipă, comutatorul, citirea sesiunii și afișarea totalului. |
-| [DS-pub-auth.html](../design/mocks/DS-pub-auth.html) | Formularele, indicatorul de sesiune, panoul 4/5, linkul de rezervare și deconectarea. |
-| [DS-adm-login.html](../design/mocks/DS-adm-login.html) | Destinația linkului din footer. |
+| [DS-pub-booking.html](https://github.com/TristiuIleana/ULBS-Proiect/blob/5e6650fcf4b8489d49f2631a2c175ce874c1e776/docs/design/mocks/DS-pub-booking.html) | Linkurile de cont și echipă, comutatorul, citirea sesiunii și afișarea totalului. |
+| [DS-pub-auth.html](https://github.com/TristiuIleana/ULBS-Proiect/blob/5e6650fcf4b8489d49f2631a2c175ce874c1e776/docs/design/mocks/DS-pub-auth.html) | Formularele, indicatorul de sesiune, panoul 4/5, linkul de rezervare și deconectarea. |
+| [DS-adm-login.html](https://github.com/TristiuIleana/ULBS-Proiect/blob/5e6650fcf4b8489d49f2631a2c175ce874c1e776/docs/design/mocks/DS-adm-login.html) | Destinația linkului din footer. |
 
 ## Design și verificare
 
-Se folosesc token-urile Warm Minimalist din D-003, inclusiv paleta Nude Rose și Muted Gold, tipografia Playfair Display și Plus Jakarta Sans și suprafețele pentru ambele teme. Formularele folosesc validarea nativă a câmpurilor obligatorii. Filele sunt navigabile cu tastatura, iar pagina afișează o eroare dacă stocarea sesiunii este blocată la trimitere. [Sistem de design](../design/DESIGN.md) · [D-003](DECISIONS.md#d-003--visual-identity-and-design-tokens)
+Se folosesc token-urile Warm Minimalist din D-003, inclusiv paleta Nude Rose și Muted Gold, tipografia Playfair Display și Plus Jakarta Sans și suprafețele pentru ambele teme. Formularele folosesc validarea nativă a câmpurilor obligatorii. Filele sunt navigabile cu tastatura, iar pagina afișează o eroare dacă stocarea sesiunii este blocată la trimitere. [Sistem de design](https://github.com/TristiuIleana/ULBS-Proiect/blob/5e6650fcf4b8489d49f2631a2c175ce874c1e776/docs/design/DESIGN.md) · [D-003](DECISIONS.md#d-003--visual-identity-and-design-tokens)
 
 | Criteriu de acceptare | Verificare manuală în browser |
 | --- | --- |
@@ -38,9 +38,9 @@ Se folosesc token-urile Warm Minimalist din D-003, inclusiv paleta Nude Rose și
 | Revenire și deconectare | Din panou, urmează „Programare nouă cu −10%” și verifică totalul redus și comutatorul ascuns. Deconectează-te din cont și verifică revenirea la formular și la prețul integral în rezervare. |
 | Accesibilitate și afișare | Verifică focalizarea, navigarea cu tastatura, câmpurile obligatorii și lizibilitatea pe mobil și desktop, în ambele teme. |
 
-Sesiunile 16 și 17 consemnează verificări în Chrome pentru navigare, Fidelizare, reîncărcare și deconectare. Tabelul descrie criteriile de verificare ale implementării. [Jurnal](../../AI_LOG.md)
+Sesiunile 16 și 17 consemnează verificări în Chrome pentru navigare, Fidelizare, reîncărcare și deconectare. Tabelul descrie criteriile de verificare ale implementării. [Jurnal](https://github.com/TristiuIleana/ULBS-Proiect/blob/5e6650fcf4b8489d49f2631a2c175ce874c1e776/AI_LOG.md)
 
 ## Reguli aprobate și limitele demonstrației
 
-- **D-005** stabilește ciclul recurent de cinci vizite finalizate, numărate la nivelul întregului studio. În aplicație, Serverul calculează reducerea de 10% la confirmarea programării eligibile și o persistă pe `Appointment`. Mock-up-urile reprezintă cazul demonstrativ 4/5 cu un indicator de sesiune care nu conține date din formulare. [D-005](DECISIONS.md#d-005--client-loyalty-program-with-automatic-recurring-discount) · [Vocabular](../../CONTEXT.md)
+- **D-005** stabilește ciclul recurent de cinci vizite finalizate, numărate la nivelul întregului studio. În aplicație, Serverul calculează reducerea de 10% la confirmarea programării eligibile și o persistă pe `Appointment`. Mock-up-urile reprezintă cazul demonstrativ 4/5 cu un indicator de sesiune care nu conține date din formulare. [D-005](DECISIONS-SUPERSEDED.md#d-005--client-loyalty-program-with-automatic-recurring-discount) · [Vocabular](https://github.com/TristiuIleana/ULBS-Proiect/blob/5e6650fcf4b8489d49f2631a2c175ce874c1e776/CONTEXT.md)
 - Cele două pagini citesc aceeași cheie de sesiune. Pentru traseul complet, paginile trebuie deschise în aceeași filă și pe aceeași origine, cu stocarea disponibilă. Dacă citirea eșuează, rezervarea păstrează disponibil comutatorul manual.
