@@ -1,7 +1,21 @@
-FROM busybox:1.37.0
+FROM node:22-bookworm-slim AS build
+WORKDIR /app
 
-RUN mkdir -p /srv/www && printf 'OK\n' > /srv/www/index.html
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
 
-USER 65534:65534
+FROM node:22-bookworm-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=8000
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY --from=build /app/dist ./dist
+COPY data/catalog.json data/addresses.json ./data/
+
+USER node
 EXPOSE 8000
-CMD ["httpd", "-f", "-p", "0.0.0.0:8000", "-h", "/srv/www"]
+CMD ["node", "dist/main.js"]
