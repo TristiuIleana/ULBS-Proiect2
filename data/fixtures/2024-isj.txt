@@ -1,0 +1,198 @@
+Situaţia liceelor din judeţul SIBIU
+
+
+ Nr.                                                                                                             Nr. de    Nr. de   Candidati     Prima    Ultima
+ Crt  Liceu                                                  Profil               Specializare                   locuri    locuri     admisi       nota    nota
+                                                                                                                           libere
+
+    1 3261101837/COLEGIUL NAȚIONAL "GHEORGHE                  Real/Z              Matematică-                       26        0          26        9.92      9.57
+      LAZĂR" SIBIU/UI                                                             Informatică/ROM/113
+    2 3261101335/COLEGIUL NAȚIONAL "SAMUEL                    Real/Z              Matematică-                       26        0          27        9.81      9.45
+      VON BRUKENTHAL" SIBIU/UI                                                    Informatică/GER/124
+      3261102137/COLEGIUL NAȚIONAL "OCTAVIAN                                      Ştiinţe ale
+    3 GOGA" SIBIU/UI                                          Real/Z              Naturii/ROM/Bilingv:ENG/1         26        0          26        9.82      9.4
+                                                                                  21
+    4 3261102137/COLEGIUL NAȚIONAL "OCTAVIAN                  Real/Z              Matematică-                       26        0          26        10.0      9.35
+      GOGA" SIBIU/UI                                                              Informatică/ROM/118
+      3261101837/COLEGIUL NAȚIONAL "GHEORGHE                                      Ştiinţe ale
+    5 LAZĂR" SIBIU/UI                                         Real/Z              Naturii/ROM/Bilingv:ENG/1         52        0          52        9.92      9.35
+                                                                                  15
+    6 3261101335/COLEGIUL NAȚIONAL "SAMUEL                    Real/Z              Ştiinţe ale Naturii/GER/125       52        0          53        9.81      9.03
+      VON BRUKENTHAL" SIBIU/UI
+    7 3261102137/COLEGIUL NAȚIONAL "OCTAVIAN                  Real/Z              Ştiinţe ale Naturii/ROM/120       26        0          27        9.35      8.92
+      GOGA" SIBIU/UI
+    8 3261101837/COLEGIUL NAȚIONAL "GHEORGHE                  Real/Z              Ştiinţe ale Naturii/ROM/114       78        0          80         9.5      8.87
+      LAZĂR" SIBIU/UI
+    9 3261101611/LICEUL TEORETIC "ONISIFOR                    Real/Z              Matematică-                       26        0          27        9.35      8.8
+      GHIBU" SIBIU/UI                                                             Informatică/ROM/184
+  10  3261101335/COLEGIUL NAȚIONAL "SAMUEL                    Umanist/Z           Filologie/GER/123                 26        0          27         9.4      8.78
+      VON BRUKENTHAL" SIBIU/UI
+  11  3261102137/COLEGIUL NAȚIONAL "OCTAVIAN                  Umanist/Z           Filologie/ROM/Bilingv:ENG/        26        0          27        9.82      8.77
+      GOGA" SIBIU/UI                                                              117
+  12  3261101611/LICEUL TEORETIC "ONISIFOR                    Real/Z              Ştiinţe ale Naturii/ROM/187       26        0          28        9.17      8.75
+      GHIBU" SIBIU/UI
+  13  3261102137/COLEGIUL NAȚIONAL "OCTAVIAN                  Umanist/Z           Ştiinţe Sociale/ROM/122           26        0          28         9.5      8.72
+      GOGA" SIBIU/UI
+
+
+
+                                                                                                                                                     Pagina 1 /5
+
+Nr.                                                                                                             Nr. de    Nr. de   Candidati     Prima    Ultima
+Crt  Liceu                                                  Profil               Specializare                   locuri    locuri     admisi       nota    nota
+                                                                                                                          libere
+
+ 14  3261102137/COLEGIUL NAȚIONAL "OCTAVIAN                 Umanist/Z            Filologie/ROM/116                 26        0          28        8.95      8.65
+     GOGA" SIBIU/UI
+ 15  3261100189/LICEUL TEORETIC "CONSTANTIN                 Real/Z               Ştiinţe ale Naturii/ROM/177       52        0          54        9.22      8.5
+     NOICA" SIBIU/UI
+ 16  3261101611/LICEUL TEORETIC "ONISIFOR                   Umanist/Z            Filologie/ROM/183                 26        0          27        8.67      8.47
+     GHIBU" SIBIU/UI
+ 17  3261101611/LICEUL TEORETIC "ONISIFOR                   Real/Z               Ştiinţe ale Naturii/GER/186       26        0          26        8.96      8.43
+     GHIBU" SIBIU/UI
+ 18  3261100189/LICEUL TEORETIC "CONSTANTIN                 Umanist/Z            Filologie/ROM/176                 52        0          55        8.52      8.2
+     NOICA" SIBIU/UI
+ 19  3261101882/COLEGIUL "ŞCOALA NAŢIONALĂ DE               Real/Z               Matematică-                       26        0          26        9.62      8.07
+     GAZ" MEDIAŞ/UI                                                              Informatică/ROM/104
+ 20  3261101968/COLEGIUL NAȚIONAL PEDAGOGIC                 Umanist/Z            Filologie/ROM/Bilingv:ENG/        26        0          26        8.55      8.07
+     "ANDREI ŞAGUNA" SIBIU/UI                                                    130
+ 21  3261101959/COLEGIUL TEHNIC ENERGETIC                   Real/Z               Matematică-                       26        0          26        8.77      8.05
+     SIBIU/UI                                                                    Informatică/ROM/137
+ 22  3261101611/LICEUL TEORETIC "ONISIFOR                   Umanist/Z            Filologie/GER/182                 26        0          26        8.93      7.96
+     GHIBU" SIBIU/UI
+ 23  3261101493/COLEGIUL ECONOMIC "GEORGE                   Servicii/Z           Economic/ROM/111                  96        0          97        9.02      7.77
+     BARIȚIU" SIBIU/UI
+ 24  3261101493/COLEGIUL ECONOMIC "GEORGE                   Servicii/Z           Turism şi                         48        0          49        8.27      7.65
+     BARIȚIU" SIBIU/UI                                                           alimentaţie/ROM/112
+ 25  3261101493/COLEGIUL ECONOMIC "GEORGE                   Servicii/Z           Comerţ/ROM/110                    24        0          26        8.17      7.62
+     BARIȚIU" SIBIU/UI
+ 26  3261101882/COLEGIUL "ŞCOALA NAŢIONALĂ DE               Servicii/Z           Economic/ROM/102                  24        0          25        8.86      7.45
+     GAZ" MEDIAŞ/UI
+ 27  3261101959/COLEGIUL TEHNIC ENERGETIC                   Tehnic/Z             Electromecanică/ROM/135           24        0          24         8.1      7.42
+     SIBIU/UI
+ 28  3261101959/COLEGIUL TEHNIC ENERGETIC                   Tehnic/Z             Electric/ROM/134                  24        0          24         8.0      7.32
+     SIBIU/UI
+ 29  3261101968/COLEGIUL NAȚIONAL PEDAGOGIC                 Umanist/Z            Filologie/GER/129                 26        0          27        8.51      7.31
+     "ANDREI ŞAGUNA" SIBIU/UI
+
+
+
+                                                                                                                                                    Pagina 2 /5
+
+Nr.                                                                                                               Nr. de    Nr. de   Candidati     Prima    Ultima
+Crt  Liceu                                                   Profil               Specializare                    locuri    locuri     admisi       nota    nota
+                                                                                                                            libere
+
+ 30  3261101796/COLEGIUL TEHNIC "CIBINIUM"                    Servicii/Z          Turism şi                          24        0          25         8.35     7.17
+     SIBIU/UI                                                                     alimentaţie/ROM/133
+     3261101213/COLEGIUL AGRICOL "DANIIL                      Resurse naturale    Protecţia
+ 31  POPOVICI BARCIANU" SIBIU/UI                              și protecția        mediului/ROM/109                   24        0          25         7.62     7.05
+                                                              mediului/Z
+ 32  3261101213/COLEGIUL AGRICOL "DANIIL                      Servicii/Z          Comerţ/ROM/108                     24        0          24          7.9     6.97
+     POPOVICI BARCIANU" SIBIU/UI
+ 33  3261101959/COLEGIUL TEHNIC ENERGETIC                     Tehnic/Z            Electronică                        48        0          48         7.87     6.97
+     SIBIU/UI                                                                     automatizări/ROM/136
+ 34  3261101796/COLEGIUL TEHNIC "CIBINIUM"                    Servicii/Z          Estetica şi igiena corpului        24        0          25         7.72     6.87
+     SIBIU/UI                                                                     omenesc/ROM/131
+     3261101213/COLEGIUL AGRICOL "DANIIL                      Resurse naturale
+ 35  POPOVICI BARCIANU" SIBIU/UI                              și protecția        Agricultură/ROM/107                72        0          72         7.67      6.5
+                                                              mediului/Z
+ 36  3261101796/COLEGIUL TEHNIC "CIBINIUM"                    Tehnic/Z            Industrie textilă şi               48        0          50         7.52     6.47
+     SIBIU/UI                                                                     pielărie/ROM/132
+ 37  3261102051/LICEUL TEHNOLOGIC "AVRAM                      Tehnic/Z            Fabricarea produselor din          24        0          24          7.0      6.3
+     IANCU" SIBIU/UI                                                              lemn/ROM/144
+ 38  3261100085/LICEUL TEORETIC "GUSTAV                       Servicii/Z          Economic/ROM/179                   24        0          25         8.95     6.27
+     GUNDISCH" CISNĂDIE/UI
+ 39  3261101602/LICEUL TEORETIC "AXENTE SEVER"                Umanist/Z           Ştiinţe Sociale/ROM/175            26        0          27         8.37     6.22
+     MEDIAŞ/UI
+ 40  3261102051/LICEUL TEHNOLOGIC "AVRAM                      Tehnic/Z            Mecanică/ROM/145                   48        0          48         7.07     6.15
+     IANCU" SIBIU/UI
+ 41  3261102526/LICEUL TEORETIC "ROTH -                       Real/Z              Matematică-                        26        7          19         9.65     6.06
+     OBERTH" MEDIAŞ/UI                                                            Informatică/GER/189
+     3261102051/LICEUL TEHNOLOGIC "AVRAM                      Resurse naturale
+ 42  IANCU" SIBIU/UI                                          și protecția        Silvicultură/ROM/146               24        0          24         6.92     6.02
+                                                              mediului/Z
+ 43  3261102137/COLEGIUL NAȚIONAL "OCTAVIAN                   Real/Z              Ştiinţe ale Naturii/LMA/119        26        22          4         9.05      6.0
+     GOGA" SIBIU/UI
+ 44  3261100085/LICEUL TEORETIC "GUSTAV                       Umanist/Z           Filologie/ROM/180                  26        0          27         8.02     5.77
+     GUNDISCH" CISNĂDIE/UI
+
+
+
+                                                                                                                                                       Pagina 3 /5
+
+Nr.                                                                                                             Nr. de    Nr. de   Candidati     Prima    Ultima
+Crt  Liceu                                                  Profil               Specializare                    locuri   locuri     admisi       nota    nota
+                                                                                                                          libere
+
+ 45  3261101882/COLEGIUL "ŞCOALA NAŢIONALĂ DE                Servicii/Z          Turism şi                         24        0          25        8.27      5.75
+     GAZ" MEDIAŞ/UI                                                              alimentaţie/ROM/106
+     3261100067/LICEUL TEHNOLOGIC DE
+ 46  INDUSTRIE ALIMENTARĂ "TEREZIANUM"                       Tehnic/Z            Electromecanică/ROM/168           24        0          24        6.45      5.67
+     SIBIU/UI
+ 47  3261101602/LICEUL TEORETIC "AXENTE SEVER"               Real/Z              Ştiinţe ale Naturii/ROM/174       52        0          52        9.57      5.53
+     MEDIAŞ/UI
+ 48  3261101597/LICEUL TEHNOLOGIC                            Servicii/Z          Turism şi                         24        0          24        6.35      5.47
+     "INDEPENDENŢA" SIBIU/UI                                                     alimentaţie/ROM/153
+ 49  3261101602/LICEUL TEORETIC "AXENTE SEVER"               Umanist/Z           Filologie/ROM/171                 52        0          54         8.9      5.45
+     MEDIAŞ/UI
+     3261100067/LICEUL TEHNOLOGIC DE                         Resurse naturale    Industrie
+ 50  INDUSTRIE ALIMENTARĂ "TEREZIANUM"                       și protecția        alimentară/ROM/169                48        0          48        7.35      5.45
+     SIBIU/UI                                                mediului/Z
+ 51  3261101597/LICEUL TEHNOLOGIC                            Tehnic/Z            Mecanică/ROM/152                  24        0          24         6.4      5.42
+     "INDEPENDENŢA" SIBIU/UI
+ 52  3261101724/LICEUL "AUGUST TREBONIU                      Real/Z              Ştiinţe ale Naturii/ROM/139       26        0          27        9.05      5.35
+     LAURIAN" AGNITA/UI
+ 53  3261101597/LICEUL TEHNOLOGIC                            Tehnic/Z            Electronică                       24        0          24         7.6      5.22
+     "INDEPENDENŢA" SIBIU/UI                                                     automatizări/ROM/151
+ 54  3261101602/LICEUL TEORETIC "AXENTE SEVER"               Real/Z              Matematică-                       26        0          27        8.92      5.12
+     MEDIAŞ/UI                                                                   Informatică/ROM/172
+     3261102286/LICEUL TEHNOLOGIC                                                Construcţii, instalaţii şi
+ 55  CONSTRUCȚII ȘI ARHITECTURĂ "CAROL I"                    Tehnic/Z            lucrări publice/ROM/166           72        0          72         7.7      5.1
+     SIBIU/UI
+ 56  3261101204/LICEUL TEHNOLOGIC "HENRI                     Tehnic/Z            Mecanică/ROM/148                  24        0          24         6.9      5.07
+     COANDĂ" SIBIU/UI
+ 57  3261102526/LICEUL TEORETIC "ROTH -                      Umanist/Z           Filologie/GER/188                 26        1          25         9.2      5.03
+     OBERTH" MEDIAŞ/UI
+ 58  3261101882/COLEGIUL "ŞCOALA NAŢIONALĂ DE                Servicii/Z          Comerţ/ROM/101                    24        0          24        7.72      4.85
+     GAZ" MEDIAŞ/UI
+ 59  3261102571/LICEUL TEORETIC "GHEORGHE                    Umanist/Z           Filologie/ROM/178                 52        0          52         8.0      4.5
+     LAZĂR" AVRIG/UI
+
+
+
+                                                                                                                                                    Pagina 4 /5
+
+Nr.                                                                                                               Nr. de    Nr. de   Candidati     Prima    Ultima
+Crt   Liceu                                                   Profil              Specializare                    locuri    locuri     admisi       nota    nota
+                                                                                                                            libere
+
+  60  3261101724/LICEUL "AUGUST TREBONIU                      Tehnic/Z            Electronică                        24        0          25        8.07      4.42
+      LAURIAN" AGNITA/UI                                                          automatizări/ROM/138
+  61  3261101769/LICEUL TEHNOLOGIC "JOHANNES                  Servicii/Z          Turism şi                          24        0          25         8.5      4.3
+      LEBEL" TĂLMACIU/UI                                                          alimentaţie/ROM/156
+  62  3261100144/LICEUL TEHNOLOGIC "IOAN                      Servicii/Z          Economic/ROM/155                   24        0          24        7.22      4.3
+      LUPAŞ" SĂLIŞTE/UI
+  63  3261100203/LICEUL TEHNOLOGIC CISNĂDIE/UI                Tehnic/Z            Electronică                        24        0          24        5.45      4.1
+                                                                                  automatizări/ROM/163
+      3261101882/COLEGIUL "ŞCOALA NAŢIONALĂ DE                Resurse naturale    Protecţia
+  64  GAZ" MEDIAŞ/UI                                          și protecția        mediului/ROM/105                   24        0          25        7.42      4.07
+                                                              mediului/Z
+  65  3261101882/COLEGIUL "ŞCOALA NAŢIONALĂ DE                Tehnic/Z            Electronică                        24        0          25        7.17      4.07
+      GAZ" MEDIAŞ/UI                                                              automatizări/ROM/103
+  66  3261101543/LICEUL TEHNOLOGIC                            Servicii/Z          Turism şi                          24       21          3          4.5      3.6
+      ''AUTOMECANICA'' MEDIAȘ/UI                                                  alimentaţie/ROM/161
+  67  3261101543/LICEUL TEHNOLOGIC                            Tehnic/Z            Mecanică/ROM/160                   24       22          2         3.62      3.57
+      ''AUTOMECANICA'' MEDIAȘ/UI
+  68  3261100171/LICEUL TEHNOLOGIC "NICOLAE                   Tehnic/Z            Electronică                        24       11          13        8.17      3.4
+      TECLU" COPȘA MICĂ/UI                                                        automatizări/ROM/159
+  69  3261101145/LICEUL "TIMOTEI CIPARIU"                     Umanist/Z           Filologie/ROM/141                  26        0          28        6.75      3.4
+      DUMBRĂVENI/UI
+  70  3261101692/LICEUL TEHNOLOGIC "MEDIENSIS"                Tehnic/Z            Electronică                        24       14          11        4.75      3.25
+      MEDIAŞ/UI                                                                   automatizări/ROM/158
+  71  3261101692/LICEUL TEHNOLOGIC "MEDIENSIS"                Servicii/Z          Economic/ROM/157                   24        3          22        6.57      3.07
+      MEDIAŞ/UI
+  72  3261101145/LICEUL "TIMOTEI CIPARIU"                     Servicii/Z          Economic/ROM/140                   24        3          21        7.12      2.37
+      DUMBRĂVENI/UI
+  73  3261101294/LICEUL TEHNOLOGIC "ILIE                      Servicii/Z          Comerţ/ROM/150                     24        2          23         6.4      2.22
+      MĂCELARIU" MIERCUREA SIBIULUI/UI

@@ -1,0 +1,261 @@
+[
+  {
+    "id": "3261100067",
+    "name": "Liceul Tehnologic De Industrie Alimentară \"Terezianum\" Sibiu",
+    "address": "POSTAVARILOR 18, SIBIU",
+    "latitude": 45.8054311,
+    "longitude": 24.1511588
+  },
+  {
+    "id": "3261100085",
+    "name": "Liceul Teoretic \"Gustav Gündisch\" Cisnădie",
+    "address": "MAGURII 5, CISNĂDIE",
+    "latitude": 45.712476,
+    "longitude": 24.150113
+  },
+  {
+    "id": "3261100094",
+    "name": "Centrul Școlar De Educație Incluzivă Dumbrăveni",
+    "address": "TUDOR VLADIMIRESCU 32, DUMBRĂVENI",
+    "latitude": 46.2236647,
+    "longitude": 24.5724009
+  },
+  {
+    "id": "3261100144",
+    "name": "Liceul Tehnologic \"Ioan Lupaş\" Sălişte",
+    "address": "IOAN LUPAS 24, SĂLIŞTE",
+    "latitude": 45.793052,
+    "longitude": 23.884073
+  },
+  {
+    "id": "3261100171",
+    "name": "Liceul Tehnologic \"Nicolae Teclu\" Copșa Mică",
+    "address": "SIBIULUI 61, COPŞA MICĂ",
+    "latitude": 46.1097704,
+    "longitude": 24.2262384
+  },
+  {
+    "id": "3261100189",
+    "name": "Liceul Teoretic \"Constantin Noica\" Sibiu",
+    "address": "Ostirii 5, SIBIU",
+    "latitude": 45.7772749,
+    "longitude": 24.1543047
+  },
+  {
+    "id": "3261100203",
+    "name": "Liceul Tehnologic Cisnădie",
+    "address": "Tîrgului 14, CISNĂDIE",
+    "latitude": 45.7134776,
+    "longitude": 24.1582174
+  },
+  {
+    "id": "3261101145",
+    "name": "Liceul \"Timotei Cipariu\" Dumbrăveni",
+    "address": "Timotei Cipariu 9, DUMBRĂVENI",
+    "latitude": 46.2245536,
+    "longitude": 24.5759044
+  },
+  {
+    "id": "3261101204",
+    "name": "LICEUL TEHNOLOGIC HENRI COANDĂ SIBIU",
+    "address": "SIBIU STR HENRI COANDA NR  51",
+    "latitude": 45.7967801,
+    "longitude": 24.1785719
+  },
+  {
+    "id": "3261101213",
+    "name": "Colegiul Agricol \"Daniil Popovici Barcianu\" Sibiu",
+    "address": "BANATULUI 2, SIBIU",
+    "latitude": 45.79116,
+    "longitude": 24.145444
+  },
+  {
+    "id": "3261101294",
+    "name": "Liceul Tehnologic \"Ilie Măcelariu\" Miercurea Sibiului",
+    "address": "ILIE MĂCELARIU 793, MIERCUREA SIBIULUI",
+    "latitude": 45.8900539,
+    "longitude": 23.7917657
+  },
+  {
+    "id": "3261101335",
+    "name": "Colegiul Național \"Samuel Von Brukenthal\" Sibiu",
+    "address": "Piata Huet 5, SIBIU",
+    "latitude": 45.7981448,
+    "longitude": 24.1506754
+  },
+  {
+    "id": "3261101493",
+    "name": "Colegiul Economic \"George Barițiu\" Sibiu",
+    "address": "Oituz 31, SIBIU",
+    "latitude": 45.7849751,
+    "longitude": 24.1514781
+  },
+  {
+    "id": "3261101543",
+    "name": "Liceul Tehnologic Automecanica Mediaș",
+    "address": "Brateiului 6, MEDIAŞ",
+    "latitude": 46.1705989,
+    "longitude": 24.3788238
+  },
+  {
+    "id": "3261101579",
+    "name": "Centrul Școlar De Educație Incluzivă Turnu Roșu",
+    "address": "GARII 693, TURNU ROŞU",
+    "latitude": 45.642795,
+    "longitude": 24.2981766
+  },
+  {
+    "id": "3261101597",
+    "name": "Liceul Tehnologic \"Independenţa\" Sibiu",
+    "address": "GLADIOLELOR 2, SIBIU",
+    "latitude": 45.805412,
+    "longitude": 24.14948
+  },
+  {
+    "id": "3261101602",
+    "name": "Liceul Teoretic \"Axente Sever\" Mediaş",
+    "address": "AVRAM IANCU 18, MEDIAŞ",
+    "latitude": 46.1595665,
+    "longitude": 24.3567581
+  },
+  {
+    "id": "3261101611",
+    "name": "Liceul Teoretic \"Onisifor Ghibu\" Sibiu",
+    "address": "Bihorului 3, SIBIU",
+    "latitude": 45.7872625,
+    "longitude": 24.1350193
+  },
+  {
+    "id": "3261101656",
+    "name": "Liceul De Artă Sibiu",
+    "address": "Odobescu Alexandru 2, SIBIU",
+    "latitude": 45.7971673,
+    "longitude": 24.1493666
+  },
+  {
+    "id": "3261101692",
+    "name": "Liceul Tehnologic \"Mediensis\" Mediaş",
+    "address": "STICLEI 9, MEDIAŞ",
+    "latitude": 46.1520426,
+    "longitude": 24.340947
+  },
+  {
+    "id": "3261101724",
+    "name": "Liceul \"August Treboniu Laurian\" Agnita",
+    "address": "SCOLII 2, AGNITA",
+    "latitude": 45.9751185,
+    "longitude": 24.628195
+  },
+  {
+    "id": "3261101769",
+    "name": "Liceul Tehnologic \"Johannes Lebel\" Tălmaciu",
+    "address": "MIHAI EMINESCU 30, TĂLMACIU",
+    "latitude": 45.670959,
+    "longitude": 24.26016
+  },
+  {
+    "id": "3261101796",
+    "name": "Colegiul Tehnic \"Cibinium\" Sibiu",
+    "address": "Dealului 4, SIBIU",
+    "latitude": 45.792908,
+    "longitude": 24.143681
+  },
+  {
+    "id": "3261101819",
+    "name": "Liceul Tehnologic \"Stănescu Valerian\" Târnava",
+    "address": "MARULUI 2, TÂRNAVA",
+    "latitude": 46.1401031,
+    "longitude": 24.2942113
+  },
+  {
+    "id": "3261101837",
+    "name": "Colegiul Național \"Gheorghe Lazăr\" Sibiu",
+    "address": "Lazăr Gheorghe 1, SIBIU",
+    "latitude": 45.7971831,
+    "longitude": 24.1521724
+  },
+  {
+    "id": "3261101882",
+    "name": "Colegiul \"Şcoala Naţională De Gaz\" Mediaş",
+    "address": "METANULUI / A. ȘAGUNA 1/9, MEDIAŞ",
+    "latitude": 46.1575848,
+    "longitude": 24.3526121
+  },
+  {
+    "id": "3261101959",
+    "name": "Colegiul Tehnic Energetic Sibiu",
+    "address": "ELECTRICIENILOR 1, SIBIU",
+    "latitude": 45.7834232,
+    "longitude": 24.1682412
+  },
+  {
+    "id": "3261101968",
+    "name": "Colegiul Național Pedagogic \"Andrei Şaguna\" Sibiu",
+    "address": "Turnu Roşu 2, SIBIU",
+    "latitude": 45.781061,
+    "longitude": 24.1548425
+  },
+  {
+    "id": "3261102033",
+    "name": "Liceul Tehnologic Iacobeni",
+    "address": "Principala 67A, IACOBENI",
+    "latitude": 46.0218888,
+    "longitude": 24.7896573
+  },
+  {
+    "id": "3261102051",
+    "name": "Liceul Tehnologic \"Avram Iancu\" Sibiu",
+    "address": "Movilei 8, SIBIU",
+    "latitude": 45.7988263,
+    "longitude": 24.1537381
+  },
+  {
+    "id": "3261102137",
+    "name": "Colegiul Național \"Octavian Goga\" Sibiu",
+    "address": "Mitropoliei/Bastionului 34/7, SIBIU",
+    "latitude": 45.793293,
+    "longitude": 24.145831
+  },
+  {
+    "id": "3261102286",
+    "name": "Liceul Tehnologic Construcții Și Arhitectură \"Carol I\" Sibiu",
+    "address": "Pedagogilor 7, SIBIU",
+    "latitude": 45.798761,
+    "longitude": 24.13896
+  },
+  {
+    "id": "3261102526",
+    "name": "Liceul Teoretic \"Roth - Oberth\" Mediaş",
+    "address": "GEORGE ENESCU 7, MEDIAŞ",
+    "latitude": 46.1646521,
+    "longitude": 24.3504203
+  },
+  {
+    "id": "3261102571",
+    "name": "Liceul Teoretic \"Gheorghe Lazăr\" Avrig",
+    "address": "Horea 27, AVRIG",
+    "latitude": 45.7288293,
+    "longitude": 24.3784376
+  },
+  {
+    "id": "3261203873",
+    "name": "Liceul Româno - Finlandez Eri Sibiu",
+    "address": "Dealului 6, SIBIU",
+    "latitude": 45.79266,
+    "longitude": 24.14305
+  },
+  {
+    "id": "3262101204",
+    "name": "Liceul Tehnologic \"Henri Coandă\" Sibiu",
+    "address": "HENRI COANDA 51, SIBIU",
+    "latitude": 45.7967801,
+    "longitude": 24.1785719
+  },
+  {
+    "id": "3262102024",
+    "name": "Liceul Tehnologic Mârşa",
+    "address": "Corneliu Coposu 1, Mârșa",
+    "latitude": 45.6991459,
+    "longitude": 24.3666521
+  }
+]

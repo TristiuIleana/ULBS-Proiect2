@@ -1,0 +1,19 @@
+[
+  {
+    "id": "3261203873",
+    "latitude": 45.79266,
+    "longitude": 24.14305,
+    "source": "https://mapcarta.com/W1303096584"
+  },
+  {
+    "id": "3262101204",
+    "sourceId": "3261101204",
+    "source": "https://mapcarta.com/N482811717"
+  },
+  {
+    "id": "3262102024",
+    "sourceId": "3261102024",
+    "address": "Corneliu Coposu 1, Mârșa",
+    "source": "https://aracip.eu/en/descarca/raeeextra/4622"
+  }
+]

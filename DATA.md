@@ -1,0 +1,38 @@
+# Datele proiectului P38
+
+Catalogul include repartizarea computerizată din județul Sibiu pentru 2024, 2025 și 2026. Ani, coduri, locuri și medii se preiau din raportul anului respectiv. Catalogul include și unitățile cu nivel liceal din rețeaua județeană pentru care rapoartele nu oferă praguri comparabile.
+
+| An | Sursă oficială | Structură | Specializări |
+| --- | --- | --- | ---: |
+| 2024 | [Situația liceelor publicată de ISJ Sibiu](https://drive.google.com/file/d/1n_KkB1qDCxlgP3HgNpyTigLsy9dxAYgw/view), raport datat 26 iulie 2024 | PDF tabelar pe cinci pagini. Numele unității, profilul și specializarea pot ocupa mai multe linii. Limba și codul urmează denumirii specializării. | 73 |
+| 2025 | [Raportul Ministerului Educației pentru Sibiu](https://static.admitere.edu.ro/2025/repartizare/SB/index.html), [tabelul specializărilor](https://static.admitere.edu.ro/2025/repartizare/SB/data/specialization.json), [lista liceelor](https://static.admitere.edu.ro/2025/repartizare/SB/data/highschool.json) | Pagina HTML încarcă JSON UTF-8. Coloanele includ codul SIIIR, profilul, filiera, limbile, locurile și pragul anual. | 74 |
+| 2026 | [Raportul Ministerului Educației pentru Sibiu](https://static.admitere.edu.ro/2026/repartizare/SB/index.html), [tabelul specializărilor](https://static.admitere.edu.ro/2026/repartizare/SB/data/specialization.json), [lista liceelor](https://static.admitere.edu.ro/2026/repartizare/SB/data/highschool.json) | Raport JSON UTF-8 cu indicatorul suplimentar pentru învățământ dual. Unele locuri nu au o ultimă medie publicată. | 117 |
+
+Adresele sunt preluate din [rețeaua ISJ Sibiu](https://sbisj.ro/despre-noi/retea-scolara/) și completate din rapoartele Ministerului. Coordonatele unităților provin din [setul guvernamental de geocodare SIIIR](https://data.gov.ro/dataset/coordonate-geografice-unitati-de-invatamant-geocodare), licențiat OGL-ROU-1.0. Am completat cele trei cazuri fără potrivire directă cu dovezile din [fișierul de corespondențe](data/fixtures/school-coordinate-overrides.json). Coordonatele vechi sunt verificabile după codul SIIIR. Actualitatea amplasamentului depinde de sursa unității.
+
+## Mapări și comparații
+
+Cheia unui rând este perechea an și cod de specializare. Legătura automată între ani consecutivi cere o potrivire unică după codul SIIIR al unității, denumirea normalizată a specializării, profil, filieră, limbi, forma de învățământ și regimul dual. La ambiguități, precum o împărțire sau comasare, opțiunile primesc serii separate până la existența unei corespondențe documentate. Legăturile explicite pot fi păstrate în [fișierul de mapări](data/fixtures/aliases.json).
+
+Coloana referitoare la anul anterior este păstrată în datele de test ca parte a sursei, însă catalogul folosește ultima medie din raportul fiecărui an. De exemplu, pentru codul 103 în 2026, valoarea anului anterior din tabel este 6.09. Raportul direct din 2025 arată 9.37 pentru Matematică-Informatică la Colegiul Național „Gheorghe Lazăr”. Calculele folosesc 9.37.
+
+Locurile și condițiile de admitere pot varia între ani. Din 2026, raportul include și noile oferte cu regim dual, iar istoricul acestora este tratat separat. O ultimă medie observată descrie rezultatul raportat, inclusiv când au rămas locuri neocupate. Diferențele de metodologie, locuri și contexte excepționale între cohorte limitează comparabilitatea. Comparațiile sunt estimări și nu garantează admiterea.
+
+## Reproducerea catalogului
+
+1. Salvează sursele din tabel într-un director temporar ca `2024-inspector-summary.pdf`, `2025-spec.json`, `2025-schools.json`, `2026-spec.json` și `2026-schools.json`.
+2. Salvează [Excelul SIIIR 2026–2027](https://docs.google.com/spreadsheets/d/1B81E3awHPVShyQiPNGn_sQFbdTJYRon3/export?format=xlsx) ca `2026-school-network.xlsx` și [resursa de coordonate din catalogul național](https://data.gov.ro/dataset/a37f4344-d4fe-40e1-bba7-125e1fea8137/resource/cb27e7f7-065a-4a47-a4eb-9715bfe5e0ce/download/20170327-coordonategps-scoli.xlsx) ca `coordinates.xlsx`.
+3. Cu Python și `pypdf` disponibile, rulează `python data/prepare-sources.py <director-temporar>`. Scriptul păstrează în repo doar textul tabelului și datele agregate necesare, fără rapoartele pe candidați sau câmpurile de contact.
+4. Rulează `node data/catalog.mjs` și `node --test data/catalog.test.mjs`. Parserul raportează rândul sau pagina pentru datele neinterpretate. Cele trei rapoarte din snapshot trec fără rânduri respinse.
+
+## Verificare manuală pentru media 8.40
+
+Marja este media introdusă minus ultima medie raportată. Tabelul oferă cinci repere pentru verificarea interfeței live.
+
+| An | Cod | Specializare | Ultima medie | Marjă la 8.40 |
+| --- | --- | --- | ---: | ---: |
+| 2024 | 113 | Matematică-Informatică, Colegiul Național „Gheorghe Lazăr” Sibiu | 9.57 | −1.17 |
+| 2025 | 129 | Filologie bilingv engleză, Colegiul Național Pedagogic „Andrei Șaguna” Sibiu | 8.40 | 0.00 |
+| 2026 | 106 | Matematică-Informatică, Colegiul Național „Octavian Goga” Sibiu | 8.97 | −0.57 |
+| 2026 | 135 | Matematică-Informatică în limba germană, Liceul Teoretic „Roth – Oberth” Mediaș | 6.05 | +2.35 |
+| 2026 | 114 | Științe ale naturii în limba germană, Colegiul Național „Samuel von Brukenthal” Sibiu | 8.95 | −0.55 |
