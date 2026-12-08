@@ -2,6 +2,24 @@
 
 Proiect studențesc al Universității „Lucian Blaga” din Sibiu (ULBS). Aplicația îi ajută pe elevii de clasa a VIII-a și pe părinții lor să exploreze liceele și specializările din județul Sibiu, să vadă ultimele medii de admitere și distanța de acasă și să simuleze o listă de opțiuni pentru media elevului.
 
+## Rulare
+
+```bash
+docker compose up -d --build --wait postgres app
+bash scripts/smoke.sh http://localhost:17173
+```
+
+Imaginea servește interfața și API-ul pe portul `8000`. În producție, serviciul `app` primește `DATABASE_URL` de la configurația Compose. Rolul PostgreSQL trebuie să poată aplica migrarea în schema aplicației la prima pornire. Pentru inițializarea unui administrator nou se pot injecta `P38_ADMIN_EMAIL` și `P38_ADMIN_PASSWORD` prin configurația privată a serviciului. Conturile publice au rolul de utilizator.
+
+Testele pornesc aplicația cu o schemă temporară în baza indicată de `DATABASE_URL`. Folosește o bază locală sau serviciul PostgreSQL din CI.
+
+```bash
+npm ci
+npm run lint
+npm test
+python3 docs/agents/tools/ledger-lint.py
+```
+
 ## Documentație
 
 | Fișier | Conținut |

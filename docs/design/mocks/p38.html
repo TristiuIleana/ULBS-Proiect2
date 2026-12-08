@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Machetă P38 · Admitere la liceu în Sibiu</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --background: #f5f7fb; --surface: #fff; --text: #172337; --secondary: #46566d;
+      --border: #bac5d5; --accent: #214bb7; --on-accent: #fff; --warning: #825100; --error: #9d2538;
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #141a26; --surface: #202a3b; --text: #edf2fb; --secondary: #b9c9de;
+        --border: #65748a; --accent: #a9bfff; --on-accent: #162347; --warning: #ffd17f; --error: #ffa8b6;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box }
+    body { margin: 0; background: var(--background); color: var(--text) }
+    h1, h2, h3, p { margin: 0 }
+    h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; letter-spacing: -.045em }
+    h2 { font-size: 1.35rem; letter-spacing: -.025em }
+    h3 { font-size: 1rem }
+    a { color: var(--accent) }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+    [hidden] { display: none !important }
+    .wrap { max-width: 1240px; margin-inline: auto; padding-inline: 24px }
+    .top { background: var(--surface); border-bottom: 1px solid var(--border) }
+    .top .wrap { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 68px }
+    .brand { display: inline-flex; gap: 12px; align-items: center; text-decoration: none; color: var(--text); white-space: nowrap }
+    .brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 750 }
+    .brand strong, .brand small { display: block }
+    .brand small, .muted, caption { color: var(--secondary) }
+    nav { display: flex; gap: 4px; flex-wrap: wrap }
+    nav a { padding: 8px 12px; text-decoration: none; color: var(--secondary); border-radius: 8px; font-size: .9rem; font-weight: 650 }
+    nav a[aria-current="page"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)) }
+    main { padding-block: 36px 64px }
+    .prototype { color: var(--secondary); margin-bottom: 18px; font-size: .875rem }
+    .intro { margin-bottom: 28px }
+    .intro p { max-width: 65ch; color: var(--secondary); margin-top: 12px }
+    .panel, .result, .notice { border: 1px solid var(--border); border-radius: 12px; background: var(--surface) }
+    .panel { padding: 20px }
+    .panel-title, .row, .result-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+    .panel-title { margin-bottom: 12px }
+    .stack { display: grid; gap: 16px }
+    .split { display: grid; align-items: start; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 24px }
+    .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }
+    .search { display: grid; grid-template-columns: minmax(110px, .75fr) minmax(180px, 2fr) minmax(160px, 1fr) auto; gap: 12px; align-items: end; margin-bottom: 24px }
+    label { display: grid; gap: 4px; color: var(--secondary); font-size: .875rem; font-weight: 650 }
+    input, select, button { font: inherit; border: 1px solid var(--border); border-radius: 8px; min-height: 42px }
+    input, select { min-width: 0; width: 100%; background: var(--surface); color: var(--text); padding: 8px 10px }
+    input[type="checkbox"] { width: auto; min-height: auto }
+    button { padding: 8px 13px; font-size: .875rem; font-weight: 700; background: var(--surface); color: var(--accent); cursor: pointer }
+    button:hover { border-color: var(--accent) }
+    button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent) }
+    button:disabled { opacity: .55; cursor: default }
+    .badge { display: inline-flex; align-items: center; font-size: .8rem; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--accent) }
+    .warning { color: var(--warning) }
+    .error { color: var(--error) }
+    .small { font-size: .875rem }
+    .result { padding: 16px }
+    .result-header { align-items: flex-start }
+    .result-header a { font-size: .875rem }
+    .results { display: grid; gap: 12px }
+    .table-wrap { overflow-x: auto }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+    th, td { padding: 8px 8px; text-align: left; border-bottom: 1px solid var(--border); font-size: .875rem }
+    th { color: var(--secondary); font-weight: 650 }
+    tr:last-child td { border-bottom: 0 }
+    .result-meta { margin-top: 8px; color: var(--secondary); font-size: .82rem }
+    .metric { padding: 12px; border-radius: 8px; background: var(--background); display: grid; gap: 4px }
+    .metric strong { font-size: 1.15rem }
+    .notice { padding: 12px 16px; border-left: 4px solid var(--warning) }
+    .notice p + p { margin-top: 4px }
+    .status-line:empty { display: none }
+    .status-line { margin-bottom: 16px; color: var(--secondary) }
+    #map { height: 272px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--background) }
+    #map p { margin: 16px; max-width: 30ch }
+    .map-fallback { position: relative; height: 100%; background: repeating-linear-gradient(45deg, var(--background) 0 32px, var(--surface) 32px 35px) }
+    .map-fallback button { position: absolute; min-height: 34px; padding: 4px 8px; border-color: var(--accent) }
+    .map-fallback button:nth-child(2) { left: 10%; top: 15% }
+    .map-fallback button:nth-child(3) { right: 12%; top: 31% }
+    .map-fallback button:nth-child(4) { left: 14%; top: 51% }
+    .map-fallback button:nth-child(5) { right: 10%; bottom: 11% }
+    .map-fallback small { position: absolute; left: 8px; bottom: 6px; color: var(--secondary) }
+    .map-legend { margin-top: 8px }
+    .choice { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding-block: 12px; border-bottom: 1px solid var(--border) }
+    .choice:last-child { border-bottom: 0 }
+    .choice-index { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 8px; font-weight: 700 }
+    .controls { display: flex; gap: 6px; flex-wrap: wrap }
+    .steps { margin: 0; padding-left: 24px; display: grid; gap: 18px }
+    .steps strong { display: block; margin-bottom: 4px }
+    .inline-check { display: flex; align-items: center; gap: 8px }
+    dialog { max-width: min(660px, calc(100vw - 32px)); padding: 20px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px }
+    dialog::backdrop { background: color-mix(in srgb, var(--text) 45%, transparent) }
+    footer { border-top: 1px solid var(--border); color: var(--secondary); padding-block: 20px }
+    @media (max-width: 900px) { .search { grid-template-columns: 1fr 1fr } .split { grid-template-columns: 1fr } }
+    @media (max-width: 620px) {
+      .wrap { padding-inline: 14px } main { padding-top: 24px }
+      .top .wrap { display: grid; align-items: start; gap: 8px; padding-block: 12px }
+      nav a { padding: 6px 8px } .search, .two { grid-template-columns: 1fr }
+      .panel { padding: 14px } .choice { grid-template-columns: 32px minmax(0, 1fr) }
+      .choice .controls { grid-column: 2 } th, td { padding-inline: 5px }
+    }
+    @media print { .top, footer, button, .prototype { display: none } body { background: white; color: black } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="#catalog"><span class="brand-mark" aria-hidden="true">SB</span><span><strong>Admitere la liceu</strong><small>Județul Sibiu</small></span></a>
+      <nav aria-label="Navigare principală">
+        <a href="#catalog">Catalog</a><a href="#simulator">Simulator</a><a href="#ghid">Ghid</a><a href="#cont">Cont</a><a href="#administrare">Administrare</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="prototype">Machetă interactivă · Eșantion din datele oficiale 2024–2026</p>
+    <section id="catalog" data-screen>
+      <div class="intro">
+        <h1>Unde intru cu media mea?</h1>
+        <p>Compară mediile ultimilor admiși, vezi liceele din Sibiu pe hartă și adaugă specializările preferate în simulator.</p>
+      </div>
+      <form class="panel search" id="search">
+        <label>Media ta <input name="grade" value="8,40" inputmode="decimal" placeholder="8,40" required></label>
+        <label>Adresă pentru distanță <input name="address" value="Piața Huet 5, Sibiu" placeholder="Stradă, număr, localitate"></label>
+        <label>Liceu <select name="school"><option value="">Toate liceele</option></select></label>
+        <button class="primary">Arată rezultatele</button>
+      </form>
+      <p class="status-line" id="search-status" role="status"></p>
+      <div class="split">
+        <div class="stack">
+          <div class="row"><h2>Specializări</h2><span class="muted small" id="result-count"></span></div>
+          <div class="results" id="results"></div>
+        </div>
+        <aside class="stack" aria-label="Hartă și comparații">
+          <div class="panel">
+            <div class="panel-title"><h2>Harta liceelor</h2><span class="badge">Sibiu</span></div>
+            <div id="map" aria-label="Hartă cu liceele din exemplu">
+              <div class="map-fallback">
+                <small>Vedere schematică</small>
+                <button data-school="bruk">Brukenthal</button><button data-school="lazar">Lazăr · Sibiu</button>
+                <button data-school="goga">Goga</button><button data-school="avrig">Lazăr · Avrig</button>
+              </div>
+            </div>
+            <p class="map-legend muted small">Distanțe în linie dreaptă de la Piața Huet 5, Sibiu.</p>
+          </div>
+          <div class="panel stack">
+            <h2>Compară liceele</h2>
+            <div class="two">
+              <label>Primul liceu <select id="compare-a"></select></label>
+              <label>Al doilea liceu <select id="compare-b"></select></label>
+            </div>
+            <div id="comparison" class="two"></div>
+          </div>
+          <div class="panel stack">
+            <h2>Variații 2024–2026</h2>
+            <div class="metric"><span class="muted small">Creștere în eșantion</span><strong>+0,10</strong><span>Filologie · Gheorghe Lazăr, Avrig</span></div>
+            <div class="metric"><span class="muted small">Scădere în eșantion</span><strong>−0,87</strong><span>Matematică-Informatică · Samuel von Brukenthal</span></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+    <section id="simulator" data-screen hidden>
+      <div class="intro"><h1>Simulator de admitere</h1><p>Ordonează opțiunile după preferință și vezi unde te-ai fi încadrat în fiecare dintre anii din eșantion.</p></div>
+      <div class="split">
+        <div class="panel stack">
+          <div class="panel-title"><h2>Lista ta de opțiuni</h2><a href="#catalog">Adaugă din catalog</a></div>
+          <div id="choices"></div>
+          <form id="simulation-form" class="row">
+            <label>Media ta <input name="grade" value="8,40" inputmode="decimal" required></label>
+            <div class="controls"><button class="primary">Simulează</button><button type="button" id="print">Exportă PDF</button></div>
+          </form>
+        </div>
+        <div class="stack">
+          <div class="notice"><p><strong>Estimare istorică</strong></p><p class="small">Rezultatele nu garantează admiterea. Locurile, metodologia și departajarea variază între ani.</p></div>
+          <div class="panel stack">
+            <h2>Rezultate pe ani</h2>
+            <p id="risk" class="warning small" role="status"></p>
+            <div class="table-wrap"><table><thead><tr><th scope="col">An</th><th scope="col">Prima potrivire estimată</th></tr></thead><tbody id="estimate"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="ghid" data-screen hidden>
+      <div class="intro"><h1>Cum funcționează repartizarea?</h1><p>Înțelege ordinea opțiunilor, criteriile de departajare și rolul mediilor din anii trecuți.</p></div>
+      <div class="split">
+        <article class="panel stack">
+          <h2>De la fișa de opțiuni la repartizare</h2>
+          <ol class="steps">
+            <li><strong>Verifică oferta din anul tău</strong> Consultă locurile și codurile din broșura inspectoratului. Unele specializări cer probe suplimentare.</li>
+            <li><strong>Ordonează specializările după preferință</strong> Pune prima specializarea pe care ai alege-o dacă ar fi disponibilă.</li>
+            <li><strong>Calculatorul citește lista în ordine</strong> Când îți vine rândul conform mediei și criteriilor de departajare, primești prima opțiune la care mai este loc.</li>
+            <li><strong>Include și opțiuni de rezervă</strong> Dacă toate opțiunile s-au ocupat, poți rămâne nerepartizat în această etapă.</li>
+          </ol>
+        </article>
+        <aside class="stack">
+          <div class="panel stack"><h2>Un exemplu</h2><p>Dacă prima ta alegere s-a ocupat, dar a doua are locuri, poți fi repartizat la a doua. Dacă prima are locuri, ea are prioritate.</p><a href="#simulator">Încearcă simulatorul</a></div>
+          <div class="notice"><p><strong>Validare în așteptare</strong></p><p class="small">Pagina va fi verificată cu un diriginte sau consilier școlar.</p></div>
+          <div class="panel stack"><h2>Surse</h2><a href="https://admitere.edu.ro/Default.aspx">Ministerul Educației</a><a href="https://sbisj.ro/examene-nationale/admitere-in-licee/">Inspectoratul Școlar Județean Sibiu</a></div>
+        </aside>
+      </div>
+    </section>
+    <section id="cont" data-screen hidden>
+      <div class="intro"><h1>Contul meu</h1><p>Păstrează media, adresa de plecare și lista de specializări pentru vizita următoare.</p></div>
+      <div class="split">
+        <form class="panel stack" id="profile">
+          <div class="panel-title"><h2>Profilul de admitere</h2><span class="badge">Profil demonstrativ</span></div>
+          <label>Media ta <input name="grade" value="8,40" inputmode="decimal"></label>
+          <label>Adresă <input name="address" value="Piața Huet 5, Sibiu"></label>
+          <div class="controls"><button class="primary">Salvează profilul</button><a href="#simulator">Mergi la opțiunile salvate</a></div>
+          <p role="status" id="profile-status" class="muted small"></p>
+        </form>
+        <form class="panel stack" id="login">
+          <h2>Autentificare</h2>
+          <p class="muted small">Stare de vizitator. Formularul este demonstrativ și nu trimite date.</p>
+          <label>E-mail <input type="email" placeholder="adresa@exemplu.ro" autocomplete="off"></label>
+          <label>Parolă <input type="password" autocomplete="off" placeholder="Parola ta"></label>
+          <div class="controls"><button class="primary">Intră în cont</button><button type="button" id="register">Creează cont</button></div>
+          <p role="status" id="login-status" class="muted small"></p>
+        </form>
+      </div>
+    </section>
+    <section id="administrare" data-screen hidden>
+      <div class="intro"><h1>Administrare</h1><p>Verifică importurile oficiale și editează legăturile dintre specializările din ani diferiți.</p></div>
+      <div class="split">
+        <div class="panel stack">
+          <h2>Importuri</h2>
+          <form id="import-form" class="stack">
+            <div class="two"><label>An <select><option>2026</option><option>2025</option><option>2024</option></select></label><label>Fișier de catalog <input type="file" accept=".json,application/json"></label></div>
+            <div><button class="primary">Verifică importul</button></div>
+            <p id="import-status" class="muted small" role="status"></p>
+          </form>
+          <div class="table-wrap">
+            <table><thead><tr><th scope="col">An</th><th scope="col">Sursă</th><th scope="col">Specializări</th></tr></thead>
+              <tbody><tr><td>2026</td><td>Ministerul Educației</td><td>117</td></tr><tr><td>2025</td><td>Ministerul Educației</td><td>74</td></tr><tr><td>2024</td><td>ISJ Sibiu</td><td>73</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel stack">
+          <h2>Mapări între ani</h2>
+          <p>Matematică-Informatică · Colegiul Național „Gheorghe Lazăr”, Sibiu</p>
+          <form id="mapping-form" class="stack">
+            <div class="two"><label>Ofertă sursă <select><option>2026 · cod 103</option><option>2025 · cod 113</option></select></label><label>Serie istorică <input value="2024:113"></label></div>
+            <label class="inline-check"><input type="checkbox" checked> Istoric comparabil</label>
+            <div><button class="primary">Salvează maparea</button></div>
+            <p class="muted small" role="status" id="mapping-status"></p>
+          </form>
+          <p class="small muted">Istoric demonstrativ: codurile 113 (2024), 113 (2025) și 103 (2026) sunt legate în aceeași serie.</p>
+        </div>
+      </div>
+    </section>
+    <dialog id="school-detail"><form method="dialog" class="stack"><div id="school-content"></div><div><button>Închide</button></div></form></dialog>
+  </main>
+  <footer>
+    <div class="wrap small">Datele din machetă provin din <a href="https://sbisj.ro/examene-nationale/admitere-in-licee/">ISJ Sibiu</a>, <a href="https://static.admitere.edu.ro/2025/repartizare/SB/index.html">Admitere 2025</a> și <a href="https://admitere.edu.ro/Pages/Specializari.aspx?jud=33">Admitere 2026</a>.</div>
+  </footer>
+  <script>
+    const years = [2024, 2025, 2026];
+    const schools = {
+      lazar: { name: 'Colegiul Național „Gheorghe Lazăr”, Sibiu', short: 'Gheorghe Lazăr · Sibiu', address: 'Str. Gheorghe Lazăr 1, Sibiu', coord: [45.7971831, 24.1521724] },
+      bruk: { name: 'Colegiul Național „Samuel von Brukenthal”, Sibiu', short: 'Samuel von Brukenthal', address: 'Piața Huet 5, Sibiu', coord: [45.7981448, 24.1506754] },
+      goga: { name: 'Colegiul Național „Octavian Goga”, Sibiu', short: 'Octavian Goga', address: 'Str. Mitropoliei/Bastionului 34/7, Sibiu', coord: [45.793293, 24.145831] },
+      avrig: { name: 'Liceul Teoretic „Gheorghe Lazăr”, Avrig', short: 'Gheorghe Lazăr · Avrig', address: 'Str. Horea 27, Avrig', coord: [45.7288293, 24.3784376] }
+    };
+    const offerings = [
+      { id: 'lazar-mate', school: 'lazar', name: 'Matematică-Informatică', language: 'română', codes: [113, 113, 103], grades: [957, 937, 905], seats: [26, 26, 28] },
+      { id: 'goga-mate', school: 'goga', name: 'Matematică-Informatică', language: 'română', codes: [118, 118, 106], grades: [935, 922, 897], seats: [26, 26, 28] },
+      { id: 'bruk-mate', school: 'bruk', name: 'Matematică-Informatică', language: 'germană', codes: [124, 123, 113], grades: [945, 898, 858], seats: [26, 26, 28] },
+      { id: 'bruk-filo', school: 'bruk', name: 'Filologie', language: 'germană', codes: [123, 122, 115], grades: [878, 875, 855], seats: [26, 26, 28] },
+      { id: 'goga-natura', school: 'goga', name: 'Științe ale naturii', language: 'maghiară', codes: [null, null, 107], grades: [null, null, 780], seats: [null, null, 28], uncertain: true },
+      { id: 'avrig-filo', school: 'avrig', name: 'Filologie', language: 'română', codes: [178, 178, 128], grades: [450, 517, 460], seats: [52, 52, 56] }
+    ];
+    const byId = Object.fromEntries(offerings.map(entry => [entry.id, entry]));
+    const chosen = ['lazar-mate', 'bruk-mate', 'goga-natura'];
+    const get = id => document.getElementById(id);
+    const schoolOptions = Object.entries(schools).map(([id, school]) => `<option value="${id}">${school.short}</option>`).join('');
+    let activeScore = 840;
+    let map;
+    const scoreText = value => value === null ? '—' : `${value < 0 ? '−' : ''}${Math.floor(Math.abs(value) / 100)},${String(Math.abs(value) % 100).padStart(2, '0')}`;
+    const delta = value => value > 0 ? '+' + scoreText(value) : scoreText(value);
+    const readScore = field => {
+      const match = /^(\d{1,2})(?:[,.](\d{1,2}))?$/.exec(field.value.trim());
+      const value = match ? Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0')) : -1;
+      field.setCustomValidity(value >= 100 && value <= 1000 ? '' : 'Introdu o medie între 1 și 10.');
+      if (!field.reportValidity()) return null;
+      return value;
+    };
+    const distance = coord => {
+      const radians = value => value * Math.PI / 180;
+      const [lat1, lon1] = schools.bruk.coord.map(radians);
+      const [lat2, lon2] = coord.map(radians);
+      const a = Math.sin((lat2 - lat1) / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin((lon2 - lon1) / 2) ** 2;
+      return (6371 * 2 * Math.asin(Math.sqrt(a))).toLocaleString('ro', { maximumFractionDigits: 1 }) + ' km';
+    };
+    const rows = offering => [...years].reverse().map((year, index) => {
+      const i = years.length - index - 1;
+      const grade = offering.grades[i];
+      return `<tr><td>${year}</td><td>${scoreText(grade)}</td><td>${grade === null ? '—' : delta(activeScore - grade)}</td><td>${offering.seats[i] ?? '—'}</td></tr>`;
+    }).join('');
+    function renderCatalog() {
+      const schoolId = get('search').elements.school.value;
+      const entries = offerings.filter(item => !schoolId || item.school === schoolId);
+      get('result-count').textContent = `${entries.length} rezultate · ordonate după pragul 2026`;
+      get('results').innerHTML = entries.map(item => {
+        const history = item.grades.filter(grade => grade !== null);
+        const meta = item.uncertain ? 'Istoric insuficient pentru comparație' :
+          `Istoric: ${scoreText(Math.min(...history))} – ${scoreText(Math.max(...history))} · Tendință ${delta(history.at(-1) - history[0])}`;
+        return `<article class="result">
+          <div class="result-header"><div><h3>${item.name}</h3><a href="#${item.school}" data-school="${item.school}">${schools[item.school].name}</a><p class="muted small">${item.language} · ${distance(schools[item.school].coord)}</p></div>
+          <button data-add="${item.id}" ${chosen.includes(item.id) ? 'disabled' : ''}>${chosen.includes(item.id) ? 'În simulator' : '+ În simulator'}</button></div>
+          <div class="table-wrap"><table><thead><tr><th scope="col">An</th><th scope="col">Ultima medie</th><th scope="col">Marjă</th><th scope="col">Locuri</th></tr></thead><tbody>${rows(item)}</tbody></table></div>
+          <p class="result-meta ${item.uncertain ? 'warning' : ''}">${meta}</p></article>`;
+      }).join('');
+    }
+    function renderComparison() {
+      get('comparison').innerHTML = ['compare-a', 'compare-b'].map(control => {
+        const schoolId = get(control).value;
+        const entries = offerings.filter(item => item.school === schoolId);
+        return `<div class="metric"><strong>${schools[schoolId].short}</strong>${entries.map(item =>
+          `<span class="small">${item.name} · ${scoreText(item.grades.at(-1))}</span>`).join('')}</div>`;
+      }).join('');
+    }
+    function renderSimulator() {
+      get('choices').innerHTML = chosen.length ? chosen.map((id, index) => `<div class="choice">
+        <span class="choice-index">${index + 1}</span><div><strong>${byId[id].name}</strong><p class="muted small">${schools[byId[id].school].short}</p></div>
+        <div class="controls"><button aria-label="Mută opțiunea ${index + 1} mai sus" data-move="-1" data-index="${index}" ${index === 0 ? 'disabled' : ''}>↑</button>
+        <button aria-label="Mută opțiunea ${index + 1} mai jos" data-move="1" data-index="${index}" ${index === chosen.length - 1 ? 'disabled' : ''}>↓</button><button data-remove="${index}">Elimină</button></div></div>`).join('') :
+        '<p class="muted">Lista este goală. Adaugă o specializare din catalog.</p>';
+      let risky = false;
+      get('estimate').innerHTML = years.map((year, index) => {
+        const comparisons = chosen.map(id => byId[id].uncertain || byId[id].grades[index] === null ? null : activeScore - byId[id].grades[index]);
+        const first = comparisons.findIndex(value => value !== null && value >= 0);
+        const known = comparisons.some(value => value !== null);
+        if (known && !comparisons.some(value => value !== null && value > 0)) risky = true;
+        const label = first === -1 ? (known ? 'Nicio opțiune peste prag' : 'Date comparabile insuficiente') :
+          comparisons[first] === 0 ? `Poziția ${first + 1} · egalitate la prag` : `Poziția ${first + 1} · ${schools[byId[chosen[first]].school].short}`;
+        return `<tr><td>${year}</td><td>${label}</td></tr>`;
+      }).join('');
+      get('risk').textContent = risky ? 'Listă riscantă: în cel puțin un an, media nu depășește niciun prag comparabil.' : '';
+    }
+    function openSchool(id) {
+      const school = schools[id];
+      get('school-content').innerHTML = `<h2>${school.name}</h2><p class="muted">${school.address}</p><div class="table-wrap"><table>
+        <thead><tr><th scope="col">Specializare</th>${years.map(year => `<th scope="col">${year}</th>`).join('')}</tr></thead>
+        <tbody>${offerings.filter(item => item.school === id).map(item =>
+        `<tr><td>${item.name}</td>${item.grades.map((grade, index) => `<td>${scoreText(grade)}${item.seats[index] ? ` · ${item.seats[index]} locuri` : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      get('school-detail').showModal();
+    }
+    function showScreen() {
+      const request = location.hash.slice(1);
+      const screen = document.querySelectorAll('[data-screen]');
+      const shown = [...screen].some(section => section.id === request) ? request : 'catalog';
+      for (const section of screen) section.hidden = section.id !== shown;
+      for (const anchor of document.querySelectorAll('nav a')) {
+        if (anchor.hash === '#' + shown) anchor.setAttribute('aria-current', 'page');
+        else anchor.removeAttribute('aria-current');
+      }
+      if (shown === 'catalog' && map) map.invalidateSize();
+      if (shown === 'simulator') renderSimulator();
+      window.scrollTo(0, 0);
+    }
+    get('search').elements.school.insertAdjacentHTML('beforeend', schoolOptions);
+    get('compare-a').innerHTML = get('compare-b').innerHTML = schoolOptions;
+    get('compare-b').value = 'bruk';
+    for (const id of ['compare-a', 'compare-b']) get(id).addEventListener('change', renderComparison);
+    for (const form of [get('search'), get('simulation-form')]) {
+      form.elements.grade.addEventListener('input', () => form.elements.grade.setCustomValidity(''));
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const score = readScore(form.elements.grade);
+        if (score === null) return;
+        activeScore = score;
+        get('search').elements.grade.value = get('simulation-form').elements.grade.value = scoreText(score);
+        const address = get('search').elements.address.value.trim();
+        get('search-status').textContent = address && address !== 'Piața Huet 5, Sibiu'
+          ? 'Macheta păstrează Piața Huet ca punct de plecare pentru distanțele demonstrative.' : '';
+        renderCatalog();
+        renderSimulator();
+      });
+    }
+    get('search').elements.school.addEventListener('change', renderCatalog);
+    get('results').addEventListener('click', event => {
+      const school = event.target.closest('[data-school]');
+      if (school) { event.preventDefault(); openSchool(school.dataset.school); return; }
+      const item = event.target.closest('[data-add]');
+      if (!item || chosen.includes(item.dataset.add)) return;
+      chosen.push(item.dataset.add);
+      get('search-status').textContent = 'Specializarea a fost adăugată în lista din simulator.';
+      renderCatalog();
+    });
+    get('choices').addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.dataset.remove !== undefined) chosen.splice(Number(button.dataset.remove), 1);
+      if (button.dataset.move) {
+        const index = Number(button.dataset.index);
+        const target = index + Number(button.dataset.move);
+        [chosen[index], chosen[target]] = [chosen[target], chosen[index]];
+      }
+      renderCatalog();
+      renderSimulator();
+      get('choices').querySelector('button:not(:disabled)')?.focus();
+    });
+    get('print').addEventListener('click', () => window.print());
+    const demonstrations = {
+      profile: ['profile-status', 'Profilul este afișat cu valorile din machetă.'],
+      login: ['login-status', 'Macheta nu trimite date de autentificare.'],
+      'import-form': ['import-status', 'Importul demonstrativ este afișat în tabel.'],
+      'mapping-form': ['mapping-status', 'Salvarea demonstrativă va adăuga o intrare în istoric.']
+    };
+    for (const [form, [status, message]] of Object.entries(demonstrations)) {
+      get(form).addEventListener('submit', event => { event.preventDefault(); get(status).textContent = message; });
+    }
+    get('register').addEventListener('click', () => { get('login-status').textContent = 'În aplicație, contul nou se creează cu e-mail și parolă.'; });
+    get('map').addEventListener('click', event => {
+      const marker = event.target.closest('[data-school]');
+      if (marker) openSchool(marker.dataset.school);
+    });
+    const leaflet = document.createElement('script');
+    leaflet.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    leaflet.addEventListener('load', () => {
+      const fallback = get('map').firstElementChild;
+      fallback.hidden = true;
+      map = L.map('map', { scrollWheelZoom: false }).setView([45.797, 24.15], 13);
+      const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' });
+      let tileLoaded = false;
+      tiles.on('tileload', () => { tileLoaded = true; });
+      tiles.addTo(map);
+      const markers = Object.entries(schools).map(([id, school]) => L.circleMarker(school.coord, {
+        radius: id === 'bruk' ? 8 : 6, color: '#214bb7', fillColor: '#214bb7', fillOpacity: .8
+      }).bindTooltip(school.short).on('click', () => openSchool(id)).addTo(map));
+      map.fitBounds(L.featureGroup(markers).getBounds().pad(.15));
+      setTimeout(() => {
+        if (tileLoaded) return;
+        map.remove();
+        map = undefined;
+        fallback.hidden = false;
+      }, 3500);
+    });
+    document.head.append(leaflet);
+    renderCatalog();
+    renderComparison();
+    renderSimulator();
+    showScreen();
+    window.addEventListener('hashchange', showScreen);
+  </script>
+</body>
+</html>

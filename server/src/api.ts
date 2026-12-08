@@ -1,0 +1,157 @@
+import {
+  BadRequestException, Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, Req, Res,
+  ServiceUnavailableException, StreamableFile
+} from '@nestjs/common';
+import { Request, Response } from 'express';
+import { z } from 'zod';
+import { Accounts } from './accounts';
+import { Database } from './database';
+import { distanceKm, estimate, explore, gradeSchema } from './domain';
+import { guide } from './guide';
+import { optionsPdf } from './pdf';
+
+const optionalAddress = z.string().trim().max(400);
+const optionsSchema = z.array(z.string().min(1).max(250)).max(150)
+  .refine((options) => new Set(options).size === options.length, 'Elimină opțiunile duplicate.');
+const emailSchema = z.string().trim().toLowerCase().max(254).email();
+const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(200) });
+const registrationSchema = loginSchema.extend({ password: z.string().min(12).max(200) });
+const profileSchema = z.object({ grade: gradeSchema.nullable(), address: optionalAddress, options: optionsSchema });
+const simulatorSchema = z.object({ grade: gradeSchema, options: optionsSchema });
+const mappingSchema = z.object({ seriesId: z.string().trim().min(1).max(250), comparable: z.boolean() });
+
+function validate<T>(schema: z.ZodType<T>, input: unknown): T {
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) {
+    throw new BadRequestException(parsed.error.issues.map(
+      (issue) => `${issue.path.join('.')}: ${issue.message}`
+    ));
+  }
+  return parsed.data;
+}
+
+@Controller('api')
+export class ApiController {
+  constructor(private readonly db: Database, private readonly accounts: Accounts) {}
+
+  @Get('health')
+  async health() {
+    try {
+      await this.db.query('SELECT 1');
+      return { status: 'ok' };
+    } catch {
+      throw new ServiceUnavailableException('PostgreSQL indisponibil.');
+    }
+  }
+
+  @Get('catalog')
+  catalog() {
+    return this.db.catalog();
+  }
+
+  @Get('explore')
+  async explore(@Query('grade') input: unknown) {
+    const grade = input === undefined ? null : validate(gradeSchema, input);
+    const catalog = await this.db.catalog();
+    return { series: explore(catalog, grade) };
+  }
+
+  @Get('guide')
+  guide() {
+    return guide;
+  }
+
+  @Post('geocode')
+  @HttpCode(200)
+  async geocode(@Body() body: unknown) {
+    const { address } = validate(z.object({ address: optionalAddress.min(3) }), body);
+    const origin = await this.db.geocode(address);
+    if (!origin) return { matched: false, location: null, distances: {} };
+    const catalog = await this.db.catalog();
+    const distances: Record<string, number> = {};
+    for (const school of catalog.schools) {
+      if (school.latitude !== null && school.longitude !== null) {
+        distances[school.id] = distanceKm(origin.latitude, origin.longitude, school.latitude, school.longitude);
+      }
+    }
+    return { matched: true, location: origin, distances };
+  }
+
+  @Post('simulator')
+  @HttpCode(200)
+  async simulator(@Body() body: unknown) {
+    const { grade, options } = validate(simulatorSchema, body);
+    const catalog = await this.db.catalog();
+    return estimate(grade, options, catalog.years, catalog.offerings);
+  }
+
+  @Post('export')
+  @HttpCode(200)
+  async export(@Req() request: Request, @Body() body: unknown) {
+    await this.accounts.require(request);
+    const { grade, options } = validate(simulatorSchema, body);
+    if (!options.length) throw new BadRequestException('Adaugă cel puțin o opțiune pentru export.');
+    const catalog = await this.db.catalog();
+    return new StreamableFile(optionsPdf(catalog, grade, options), {
+      type: 'application/pdf', disposition: 'attachment; filename="optiuni-admitere-sibiu.pdf"'
+    });
+  }
+
+  @Get('session')
+  async session(@Req() request: Request) {
+    return { user: await this.accounts.current(request) };
+  }
+
+  @Post('register')
+  async register(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    const { email, password } = validate(registrationSchema, body);
+    const user = await this.accounts.register(email, password);
+    await this.accounts.startSession(request, response, user.id);
+    return { user };
+  }
+
+  @Post('login')
+  @HttpCode(200)
+  async login(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    const { email, password } = validate(loginSchema, body);
+    const user = await this.accounts.authenticate(email, password);
+    await this.accounts.startSession(request, response, user.id);
+    return { user };
+  }
+
+  @Post('logout')
+  @HttpCode(200)
+  async logout(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    await this.accounts.endSession(request, response);
+    return { user: null };
+  }
+
+  @Put('profile')
+  async saveProfile(@Req() request: Request, @Body() body: unknown) {
+    const user = await this.accounts.require(request);
+    const { grade, address, options } = validate(profileSchema, body);
+    return { user: await this.accounts.save(user.id, grade, address, options) };
+  }
+
+  @Get('admin/history')
+  async adminHistory(@Req() request: Request) {
+    await this.accounts.require(request, true);
+    return this.db.adminHistory();
+  }
+
+  @Post('admin/import')
+  async adminImport(@Req() request: Request, @Body() body: unknown) {
+    const user = await this.accounts.require(request, true);
+    return this.db.importCatalog(body, user.id);
+  }
+
+  @Patch('admin/mappings/:year/:code')
+  async adminMapping(
+    @Req() request: Request, @Param('year') yearText: string, @Param('code') code: string, @Body() body: unknown
+  ) {
+    const user = await this.accounts.require(request, true);
+    const year = validate(z.coerce.number().int().min(2000).max(2100), yearText);
+    const { seriesId, comparable } = validate(mappingSchema, body);
+    return this.db.updateMapping(year, code, seriesId, comparable, user.id);
+  }
+}

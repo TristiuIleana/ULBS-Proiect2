@@ -15,7 +15,7 @@ expect_status() {
     exit 1
   fi
   if [[ $actual != "$expected" ]]; then
-    printf 'GET %s%s returned HTTP %s, expected %s\n' "$base_url" "$path" "$actual" "$expected" >&2
+    printf '%s%s returned HTTP %s, expected %s\n' "$base_url" "$path" "$actual" "$expected" >&2
     exit 1
   fi
 }
@@ -57,6 +57,24 @@ if ! grep -Eq '<div[^>]*id="root"' "$response_file"; then
   exit 1
 fi
 printf 'OK /\n'
+
+asset_path=$(node --input-type=module - "$response_file" <<'NODE'
+import { readFileSync } from 'node:fs';
+const html = readFileSync(process.argv[2], 'utf8');
+const path = html.match(/<script[^>]+src="(\/assets\/[^"]+\.js)"/)?.[1];
+if (!path) throw new Error('JavaScript entry point missing from the application HTML');
+console.log(path);
+NODE
+)
+expect_status "$asset_path" 200
+printf 'OK frontend JavaScript\n'
+
+expect_status /simulator 200
+if ! grep -Eq '<div[^>]*id="root"' "$response_file"; then
+  printf 'GET %s/simulator did not return the application HTML\n' "$base_url" >&2
+  exit 1
+fi
+printf 'OK /simulator\n'
 
 expect_status /api/catalog 200
 check_json /api/catalog

@@ -23,6 +23,7 @@
 - PATTERN-015 · Returnează politica zilei împreună cu disponibilitatea · candidate
 - PATTERN-017 · Folosește istoricul routerului cu accesul la document verificat · candidate
 - PATTERN-018 · Publică imaginea înainte de deploy · candidate
+- PATTERN-019 · Preia pragurile din raportul anului de referință · candidate
 
 ### [Test database](patterns/test-database.md)
 - PATTERN-016 · Izolează testele PostgreSQL care simulează timpul · candidate
@@ -185,3 +186,11 @@
 - **Example:** [.github/workflows/deploy.yml](../../.github/workflows/deploy.yml)
 - **Why:** Gazda poate descărca imaginea publicată de workflow înainte de actualizarea serviciilor.
 - **Source:** Implementarea workflow-ului de deploy · confidence high
+
+## PATTERN-019 · Preia pragurile din raportul anului de referință
+- **Status:** candidate
+- **Use when:** Un tabel anual conține atât valori pentru anul propriu, cât și valori republicate din anii anteriori.
+- **How:** Preia fiecare prag din raportul anului de referință. Leagă seriile prin identificatori și atribute comparabile documentate.
+- **Example:** [Importul catalogului P38](../../data/catalog.mjs)
+- **Why:** Valorile republicate pot urma codurile noului an, chiar când codul a fost realocat altei specializări.
+- **Source:** Verificarea rapoartelor oficiale P38 · confidence high

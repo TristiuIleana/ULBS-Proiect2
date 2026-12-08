@@ -82,7 +82,7 @@ Developed by Tristiu.
 All server-side components, backend services, and databases run in Docker containers.
 
 ## 2. Stack and commands
-Docker, Docker Compose. Application stack to be specified.
+Docker, Docker Compose, NestJS, React and PostgreSQL for P38 (D-020).
 
 ```bash
 # Run ledger checks
@@ -96,7 +96,7 @@ py -3 docs/agents/tools/ledger-lint.py
 
 ## 4. Rules for this repo
 - All server and backend infrastructure must be containerized using Docker (D-001).
-- Stack details will be specified as decisions (Q-001).
+- P38 follows the runtime and data rules in D-020.
 
 ## 5. Release
 Main branch is `main`. Changes are reviewed and verified locally before push.
@@ -110,7 +110,6 @@ Main branch is `main`. Changes are reviewed and verified locally before push.
 
 At the end of every task or sprint that modifies application code, once tests pass and the changes are integrated into `main`, run these steps from the repository root without asking the user to run commands:
 
-1. Rebuild and restart the services in the main local stack with `docker compose up -d --build frontend server`.
-2. If the Prisma schema changed, apply the migrations with `docker exec beauty-studio-server npx prisma migrate deploy`.
-3. Verify that the seed accounts `ioana@admin.com` and `ana@admin.com` are present in the local database. If either is missing, run `docker compose run --rm --env-from-file .env.staff server npm run prisma:seed` using the existing local configuration, then verify both accounts again.
-4. Verify that the updated application is available at `http://localhost:17173` before marking the task or sprint complete.
+1. Rebuild and restart the P38 application and database with `docker compose up -d --build --wait postgres app`.
+2. Verify the migration and official catalog with `bash scripts/smoke.sh http://localhost:17173`.
+3. If production deployment was requested, verify GitHub Actions and run the same smoke script against the production URL.

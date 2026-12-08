@@ -46,3 +46,6 @@ jobs:
             -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
             -l "$SSH_USER" -- "$SSH_HOST" \
             'cd ~/app && docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d'
+
+      - name: Smoke test deployed application
+        run: bash scripts/smoke.sh https://admitere-licee.duckdns.org

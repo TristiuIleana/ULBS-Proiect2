@@ -1,56 +1,22 @@
-# Architecture — ULBS-Proiect
+# Arhitectura P38
 
-<!-- graffino-agentic:begin v1 -->
-> How this repo is built, generated from the code at backfill and kept current by
-> whoever changes the structure. The code wins: when this page is wrong, fix it.
-<!-- graffino-agentic:end -->
+## Componente
 
-## Overview
-ULBS-Proiect is a university project developed for ULBS.
-All server-side services and backends run inside Docker containers.
+| Componentă | Cale | Rol |
+| --- | --- | --- |
+| API NestJS | `server/src/` | Catalog, simulator, geocodare, conturi și administrare |
+| Interfață React | `frontend/` | Catalog, hartă, comparații, simulator, ghid și cont |
+| Date oficiale agregate | `data/` | Surse, parsere, fixtures, catalog și index local de adrese |
+| PostgreSQL | serviciu Docker separat | Catalog persistent, mapări auditate, conturi și cache |
 
-```text
-[ Client / Browser ] ---> [ Dockerized Server Services ] ---> [ Database / Storage ]
-```
+## Date
 
-## Parts
+La pornire, serverul aplică migrarea și încarcă o singură dată catalogul inițial. Scrierile de import și mapare rulează în tranzacții serializate printr-un lock PostgreSQL. Un import ulterior actualizează datele aceleiași oferte fără a pierde o mapare corectată de administrator. Oferta se identifică prin an și cod, iar seria comparabilă se păstrează în tabela de mapări.
 
-The application architecture below describes the approved NestJS and React stack.
-The checkout targeted by this deployment workflow currently lacks the `server/`
-and `frontend/` sources referenced by the local `docker-compose.yml`.
+API-ul transmite mediile ca șiruri zecimale. PostgreSQL stochează mediile în coloane `numeric`, iar simulatorul compară valori cu `decimal.js`. Profilul are acces printr-o sesiune cu expirare și cookie HTTP-only. Geocodarea rulează în aplicație printr-un index local, iar distanța afișată este în linie dreaptă.
 
-| Part | Path | Responsibility | Talks to |
-|---|---|---|---|
-| Server | `server/` | Backend services and APIs | Database, Client |
-| Web portal | `frontend/` | React public and staff screens, with a Vite development proxy that verifies staff document access | Server |
+## Rulare și deploy
 
-## Data flow
-1. The browser opens the booking page on host port 17173. Vite listens on container port 5173 and forwards `/api` to the Server.
-2. The Server reads availability from working shifts, unexpired pending or confirmed busy appointment stages and Waitlist offers. It persists new bookings as pending in PostgreSQL, publishes an availability change through SSE after commit, and sends an email confirmation link through Mailpit. The link opens the public portal, which sends the token to the Server to confirm the booking and its stages in a transaction before the one-hour deadline. The Server releases expired stage constraints before reusing the slot and uses NestJS Schedule to cancel expired bookings and refresh the calendar.
-3. The Server verifies the account e-mail before linking guest bookings and Waitlist entries. Authenticated actions use a server-side session. Guest management and Waitlist offers use separate tokens.
-   Client password recovery uses a one-time SHA-256 token hash with a 30-minute expiry; reset links are sent through Mailpit and successful resets clear existing client sessions.
-4. Cancellation and rescheduling update appointment stages and reserve a priority offer in the same transaction. NestJS Schedule rotates expired offers under the specialist lock and publishes availability changes after commit. Reception converts an active offer and saves the confirmed appointment in the same transaction that marks the offer claimed. PostgreSQL records a dispatch claim before SMTP so overlapping instances cannot send a duplicate.
-5. Staff access uses a dedicated PostgreSQL session and verifies the fixed identity and its scope on each request. The reception controller applies the Admin guard, while the employee controller derives the specialist from the session. The calendar export uses the same date bounds and specialist scope as the calendar. A separate per-staff bearer token serves an iCalendar feed with future confirmed and recently auto-completed visits; only the authenticated staff session can read or rotate its subscription URL. The Waitlist dialog reads active requests and cancelled appointments for the selected day and specialist in a single repeatable-read transaction.
-6. The Services and Reports APIs use the same Admin guard. Catalog changes that affect scheduling use the specialist lock shared with reservations. Reports aggregate persisted appointment amounts and outcomes for a civil date range in Europe/Bucharest. The browser uses the same filtered data for the report, CSV and printable PDF.
-7. A periodic job and staff calendar and report reads use the same synchronization to complete ended confirmed appointments. Each transition updates the appointment, stages and loyalty under the specialist lock. Authorized staff can correct an automatic completion to NO_SHOW on the local end date.
-8. Admin reads the weekly specialist rota and manages date-range exceptions from `/staff/program-personal`. Reception creates and removes UTC-backed manual time blocks. Both operations share the specialist lock with booking transactions; availability treats a manual block as occupied across every service stage. Public cancellation and rescheduling use `BOOKING_CHANGE_NOTICE_HOURS` (default 24), while Zi Full remains an independent block.
+Dockerfile construiește React și NestJS. Serviciul `app` ascultă pe `0.0.0.0:8000`, servește interfața și rutele `/api` și citește `DATABASE_URL` la pornire. Compose local expune portul `17173`. În producție, reverse proxy-ul accesează `app:8000`. Datele PostgreSQL rămân pe volumul serviciului de bază de date.
 
-## State and storage
-| What | Where | Owner | Notes |
-|---|---|---|---|
-| Application Data | Database container / volumes | Server | Persisted via Docker volumes |
-
-## Configuration
-| Name | Where set | Used by | Notes |
-|---|---|---|---|
-| Environment variables | `.env` / `docker-compose.yml` | Server containers | Sensitive secrets never committed |
-| `BOOKING_CHANGE_NOTICE_HOURS` | `.env` / `docker-compose.yml` | Appointment management | Integer from 0 to 720; default 24, invalid input falls back to 24 |
-
-## Build, deploy, runtime
-The root `Dockerfile` runs a minimal HTTP server on port 8000. On pushes to
-`main`, [the deploy workflow](../../.github/workflows/deploy.yml) publishes the
-image to GHCR, then pulls and starts services using the production Compose file
-already on the remote host.
-
-## Boundaries
-Container boundary isolates server services from host operating system (D-001).
+Workflow-ul [deploy](../../.github/workflows/deploy.yml) publică imaginea GHCR și actualizează serviciile din configurația Compose de pe server. [CI](../../.github/workflows/ci.yml) testează aplicația cu PostgreSQL 16. [Scriptul smoke](../../scripts/smoke.sh) verifică interfața și endpoint-urile după instalare.

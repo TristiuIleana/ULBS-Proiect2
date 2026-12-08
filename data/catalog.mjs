@@ -186,12 +186,17 @@ export function mapSeries(rows, aliases = []) {
     }
   }
 
+  const explicitDestinations = new Set();
   for (const alias of aliases) {
     const previous = byKey.get(alias.from);
     const current = byKey.get(alias.to);
     if (!previous || !current || current.year !== previous.year + 1 || !alias.reason) {
       throw new Error("Mapare explicită invalidă: " + JSON.stringify(alias));
     }
+    if (explicitDestinations.has(alias.to)) {
+      throw new Error("Mapare ambiguă din mai multe specializări: " + alias.to);
+    }
+    explicitDestinations.add(alias.to);
     mappings.set(alias.to, alias);
   }
 

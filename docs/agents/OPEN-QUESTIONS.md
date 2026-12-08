@@ -21,6 +21,7 @@
 - Q-010 · Confirmarea programărilor create la recepție · _answered_
 - Q-011 · Programări blocate online și operații Waitlist la recepție · _answered_
 - Q-012 · Marcarea vizitelor și domeniul exportului calendaristic · _answered_
+- Q-013 · Validarea ghidului și simulatorului P38
 
 ---
 
@@ -119,3 +120,11 @@
 - **Date:** 2026-11-27
 - **Confirmed:** 2026-11-27
 - **Answer:** Fiecare specialistă își poate marca vizitele CONFIRMED după ora de sfârșit cu COMPLETED sau NO_SHOW. NO_SHOW nu adaugă marcări și nu declanșează oferte Waitlist. Exportul include programările CONFIRMED din ziua sau săptămâna afișată.
+
+---
+
+## Q-013 · Validarea ghidului și simulatorului P38
+- **Status:** open
+- **Date:** 2026-12-08
+- **Question:** Ce observații și ce confirmare oferă un diriginte sau consilier pentru ghidul și simulatorul P38?
+- **Evidence:** Utilizatorul a precizat că interviul și validarea sunt încă în așteptare. Dovezile se consemnează în `INTERVIEW.md` fără date personale.

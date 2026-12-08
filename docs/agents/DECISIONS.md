@@ -9,6 +9,7 @@
 ## Index
 - D-001 · Docker for all server components
 - D-002 · Application stack NestJS PostgreSQL React in Docker
+- D-020 · Runtime, geocodare și estimări pentru P38
 - D-003 · Visual identity and design tokens
 - D-004 · Salon schedule, split interleaving, waitlist locking and Mailpit
 - D-018 · Prag configurabil pentru modificarea rezervărilor
@@ -48,6 +49,17 @@
 - **Why:** Provides robust modular architecture, strict type safety across the entire stack, reliable ACID transaction controls for preventing simultaneous double-booking, and clean responsive UI.
 - **Rejected:** Monolithic full-stack framework without container separation; Python/Django or PHP stacks without full TypeScript end-to-end typing.
 - **Evidence:** User decision during P01 project scoping interview answering Q-001 and explicit confirmation: "Da, aprob decizia D-002."
+- **Source:** user · confidence high
+
+---
+
+## D-020 · Runtime, geocodare și estimări pentru P38
+- **Status:** approved
+- **Date:** 2026-12-08
+- **Confirmed:** 2026-12-08
+- **Rule:** Pentru P38, aplicația NestJS ascultă pe `0.0.0.0:8000`, servește API-ul sub `/api` și interfața React compilată din aceeași imagine Docker. PostgreSQL rulează separat și se conectează prin `DATABASE_URL`. Producția folosește `reverse_proxy app:8000`. Compose local expune aplicația la `localhost:17173`. Geocodarea folosește date locale cu cache și distanță în linie dreaptă. Pentru fiecare an comparabil, lista este riscantă dacă nicio opțiune cu un prag cunoscut nu are pragul strict sub media elevului. Egalitatea și absența istoricului comparabil se afișează ca stări distincte de incertitudine.
+- **Why:** Folosește o singură origine pentru interfață și API, păstrează separarea bazei de date și limitează simularea la concluzii pe care pragurile istorice le pot susține.
+- **Evidence:** Confirmarea explicită a utilizatorului din 2026-12-08.
 - **Source:** user · confidence high
 
 ---
