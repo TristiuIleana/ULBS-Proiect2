@@ -43,7 +43,7 @@ Pentru fiecare rând, `status` acceptă `TODO`, `PARTIAL` sau `OK`. În `code` s
 
 | ID | requirement | status | code | test | live proof |
 | --- | --- | --- | --- | --- | --- |
-| P38-DOD-01 | Aplicația live include cel puțin trei ani de date reale. Rezultatul „Unde intru cu 8.40” pentru județul Sibiu este verificat manual pe cinci specializări. | PARTIAL | `server/test/api.test.cjs:47` | Cinci marje de referință verificate cu PostgreSQL local | În producție, compară [rezultatele pentru 8.40](https://admitere-licee.duckdns.org/api/explore?grade=8.40) cu reperele din [DATA.md](../DATA.md). |
+| P38-DOD-01 | Aplicația live include cel puțin trei ani de date reale. Rezultatul „Unde intru cu 8.40” pentru județul Sibiu este verificat manual pe cinci specializări. | OK | `server/test/api.test.cjs:47` | Cinci marje de referință verificate local și în producție | [Rezultatele pentru 8.40](https://admitere-licee.duckdns.org/api/explore?grade=8.40) corespund reperelor din [DATA.md](../DATA.md). [Deploy și smoke din 2026-12-08](https://github.com/TristiuIleana/ULBS-Proiect2/actions/runs/48100733039). |
 | P38-DOD-02 | Testele de mapare între ani acoperă cel puțin cinci cazuri de redenumire sau comasare. | OK | `data/mappings.test.mjs:11` | `rename: matches the same designation when spelling is updated` și încă patru cazuri | Rulează `node --test data/mappings.test.mjs`. |
 | P38-DOD-03 | Un test confirmă că simulatorul avertizează la liste riscante. | OK | `server/test/domain.test.cjs:12` | `warns when options exceed the score in a historical year` | Rulează testele simulatorului prin `npm test`. |
 | P38-DOD-04 | Validarea paginii de explicații de către interlocutor este consemnată în [INTERVIEW.md](../INTERVIEW.md). | TODO | | | |
