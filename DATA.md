@@ -36,3 +36,11 @@ Marja este media introdusă minus ultima medie raportată. Tabelul oferă cinci 
 | 2026 | 106 | Matematică-Informatică, Colegiul Național „Octavian Goga” Sibiu | 8.97 | −0.57 |
 | 2026 | 135 | Matematică-Informatică în limba germană, Liceul Teoretic „Roth – Oberth” Mediaș | 6.05 | +2.35 |
 | 2026 | 114 | Științe ale naturii în limba germană, Colegiul Național „Samuel von Brukenthal” Sibiu | 8.95 | −0.55 |
+
+## Indexul local de adrese
+
+`data/addresses.json` este un extras © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), distribuit sub [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Sursa este [extrasul Geofabrik al României](https://download.geofabrik.de/europe/romania.html), descărcat la 8 decembrie 2026. SHA-256 al fișierului PBF este `187161d9b0aadc913cbacb89e1f1fdf202e09947ee9f3fb1fc5a9aba4ae29ef6`.
+
+Indexul include 36.217 de adrese numerotate, 3.415 puncte reprezentative pe străzi și 191 de centre de localitate. Delimitarea județului provine din relația OpenStreetMap pentru Sibiu. Localitatea explicită din datele cartografice are prioritate. Când lipsește, punctul se leagă de cea mai apropiată localitate cartografiată, dacă aceasta se află la aproximativ patru kilometri sau mai puțin. Rezultatele la nivel de stradă sau localitate sunt aproximative. Acoperirea numerelor depinde de datele OpenStreetMap și diferă între localități.
+
+Pentru refacerea indexului, instalează `osmium` pentru Python și rulează `python data/prepare-addresses.py <romania-latest.osm.pbf>`. Căutarea aplicației folosește extrasul local și nu transmite adresa introdusă către un serviciu extern.
