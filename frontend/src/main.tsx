@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
+import { createRoot } from 'react-dom/client';
+import { AdminScreen } from './Admin';
+import { api, errorMessage, gradeLabel, initialDraft } from './api';
+import type { Account, Catalog, Draft } from './api';
+import { CatalogScreen, SchoolScreen } from './Catalog';
+import { AccountScreen, GuideScreen, Simulator } from './Screens';
+import { Intro, Status } from './ui';
+import './styles.css';
+
+const links = [
+  { path: '/', label: 'Catalog' },
+  { path: '/simulator', label: 'Simulator' },
+  { path: '/ghid', label: 'Ghid' },
+  { path: '/cont', label: 'Cont' }
+];
+
+function schoolId(path: string) {
+  try { return decodeURIComponent(path.slice('/liceu/'.length)); }
+  catch { return ''; }
+}
+
+function App() {
+  const [path, setPath] = useState(window.location.pathname);
+  const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
+  const [issue, setIssue] = useState('');
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [user, updateUser] = useState<Account | null>(null);
+  const [draft, setDraft] = useState<Draft>(initialDraft);
+  const main = useRef<HTMLElement>(null);
+
+  const setUser = useCallback((account: Account | null, restoreDraft = true) => {
+    updateUser(account);
+    if (!account) setDraft(initialDraft);
+    else if (restoreDraft) setDraft({
+      grade: account.grade === null ? '' : gradeLabel(account.grade),
+      address: account.address, options: account.options
+    });
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setIssue('');
+    Promise.all([
+      api<Catalog>('/catalog', 'GET', undefined, controller.signal),
+      api<{ user: Account | null }>('/session', 'GET', undefined, controller.signal)
+    ]).then(([data, session]) => {
+      if (!controller.signal.aborted) {
+        setCatalog(data);
+        if (session.user) setUser(session.user);
+      }
+    }).catch(error => {
+      if (!controller.signal.aborted) setIssue(errorMessage(error));
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [attempt, setUser]);
+
+  const refreshCatalog = useCallback(async () => { setCatalog(await api<Catalog>('/catalog')); }, []);
+  const navigate = useCallback((destination: string) => {
+    if (window.location.pathname === destination) return;
+    history.pushState(null, '', destination);
+    setPath(destination);
+    window.scrollTo(0, 0);
+    main.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    function onPopState() { setPath(window.location.pathname); }
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  function internalLink(event: MouseEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (!(event.target instanceof Element)) return;
+    const anchor = event.target.closest('a[href^="/"]');
+    const href = anchor?.getAttribute('href');
+    if (!href || href.startsWith('//') || anchor?.hasAttribute('download')) return;
+    event.preventDefault();
+    navigate(href);
+  }
+
+  function addOption(id: string) {
+    setDraft(current => current.options.includes(id) || current.options.length >= 150
+      ? current : { ...current, options: [...current.options, id] });
+  }
+
+  function screen() {
+    if (loading) return <Status>Se încarcă aplicația…</Status>;
+    if (!catalog || issue) return <section className="panel stack">
+      <h1>Aplicația nu este disponibilă</h1><Status error>{issue}</Status>
+      <div><button className="primary" onClick={() => setAttempt(value => value + 1)}>Încearcă din nou</button></div>
+    </section>;
+    if (path === '/' || path === '/explorare') {
+      return <CatalogScreen catalog={catalog} draft={draft} setDraft={setDraft} addOption={addOption} navigate={navigate} />;
+    }
+    if (path.startsWith('/liceu/')) return <SchoolScreen catalog={catalog} id={schoolId(path)} draft={draft} addOption={addOption} />;
+    if (path === '/simulator') return <Simulator catalog={catalog} draft={draft} setDraft={setDraft} user={user} />;
+    if (path === '/ghid') return <GuideScreen />;
+    if (path === '/cont') return <AccountScreen user={user} setUser={setUser} draft={draft} setDraft={setDraft} />;
+    if (path === '/administrare') return user?.role === 'admin'
+      ? <AdminScreen catalog={catalog} refreshCatalog={refreshCatalog} />
+      : <Intro title="Administrare"><a href="/cont">Intră într-un cont cu acces de administrator.</a></Intro>;
+    return <Intro title="Pagina nu a fost găsită"><a href="/">Înapoi la catalog</a></Intro>;
+  }
+
+  const menu = user?.role === 'admin' ? [...links, { path: '/administrare', label: 'Administrare' }] : links;
+  return <div onClick={internalLink}>
+    <a className="skip-link" href="#continut">Sari la conținut</a>
+    <header className="top"><div className="wrap">
+      <a className="brand" href="/"><span className="brand-mark" aria-hidden="true">SB</span>
+        <span><strong>Admitere la liceu</strong><small>Județul Sibiu</small></span></a>
+      <nav aria-label="Navigare principală">{menu.map(item => {
+        const active = path === item.path || item.path === '/' && (path === '/explorare' || path.startsWith('/liceu/'));
+        return <a key={item.path} href={item.path} aria-current={active ? 'page' : undefined}>{item.label}</a>;
+      })}</nav>
+    </div></header>
+    <main id="continut" className="wrap" ref={main} tabIndex={-1}>
+      {catalog && <p className="prototype">Repartizarea computerizată · {catalog.years.join(', ')}</p>}
+      {screen()}
+    </main>
+    <footer><div className="wrap small">Surse oficiale pentru Sibiu: <a href="https://admitere.edu.ro/Default.aspx">Ministerul Educației</a>
+      {' · '}<a href="https://sbisj.ro/examene-nationale/admitere-in-licee/">Inspectoratul Școlar Județean Sibiu</a>.
+    </div></footer>
+  </div>;
+}
+
+createRoot(document.getElementById('root')!).render(<App />);

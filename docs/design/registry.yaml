@@ -1,0 +1,20 @@
+screens:
+  - id: DS-P38
+    status: confirmed
+    confirmed: "2026-12-08"
+    mock: mocks/p38.html
+    tokens: DESIGN.md
+    screenshots:
+      catalog: screens/DS-P38-catalog.light.png
+      liceu: screens/DS-P38-liceu.light.png
+      simulator: screens/DS-P38-simulator.light.png
+      ghid: screens/DS-P38-ghid.light.png
+      cont: screens/DS-P38-cont.light.png
+      administrare: screens/DS-P38-administrare.light.png
+    routes:
+      - /
+      - /liceu/:id
+      - /simulator
+      - /ghid
+      - /cont
+      - /administrare
