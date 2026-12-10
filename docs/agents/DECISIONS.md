@@ -32,7 +32,7 @@
 ## D-001 · Docker for all server components
 - **Status:** approved
 - **Date:** 2026-11-06
-- **Confirmed:** 2026-12-04
+- **Confirmed:** 2026-12-10
 - **Rule:** All server components, backend services, databases, and associated infrastructure must run in Docker containers (via Docker / Docker Compose).
 - **Why:** Ensures isolated, reproducible environments and clean separation from host OS dependencies.
 - **Rejected:** Running services directly on host OS without containerization.
@@ -56,7 +56,7 @@
 ## D-020 · Runtime, geocodare și estimări pentru P38
 - **Status:** approved
 - **Date:** 2026-12-08
-- **Confirmed:** 2026-12-08
+- **Confirmed:** 2026-12-10
 - **Rule:** Pentru P38, aplicația NestJS ascultă pe `0.0.0.0:8000`, servește API-ul sub `/api` și interfața React compilată din aceeași imagine Docker. PostgreSQL rulează separat și se conectează prin `DATABASE_URL`. Producția folosește `reverse_proxy app:8000`. Compose local expune aplicația la `localhost:17173`. Geocodarea folosește date locale cu cache și distanță în linie dreaptă. Pentru fiecare an comparabil, lista este riscantă dacă nicio opțiune cu un prag cunoscut nu are pragul strict sub media elevului. Egalitatea și absența istoricului comparabil se afișează ca stări distincte de incertitudine.
 - **Why:** Folosește o singură origine pentru interfață și API, păstrează separarea bazei de date și limitează simularea la concluzii pe care pragurile istorice le pot susține.
 - **Evidence:** Confirmarea explicită a utilizatorului din 2026-12-08.

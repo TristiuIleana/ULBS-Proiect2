@@ -25,10 +25,10 @@ test('annual import updates only the selected year and preserves manual mappings
   const school = { id: 'school', name: 'Liceu', address: 'Sibiu', latitude: null, longitude: null };
   const old = { year: 2025, code: '101', schoolId: school.id, name: 'Filologie',
     seats: 26, cutoff: '8.40', seriesId: 'original', comparable: true };
-  const newer = { ...old, year: 2026, seriesId: 'manual', comparable: false };
+  const newer = { ...old, year: 2026, seriesId: 'manual', comparable: false, manualMapping: true };
   const catalog = { years: [2025, 2026], schools: [school], offerings: [old, newer] };
   const input = { ...catalog, offerings: [{ ...old, cutoff: '9.00' },
-    { ...newer, cutoff: '8.41', seats: 0, seriesId: 'imported', comparable: true }] };
+    { ...old, year: 2026, cutoff: '8.41', seats: 0, seriesId: 'imported', comparable: true }] };
   const prepared = prepareAnnualImport(input, 2026, catalog);
   assert.deepEqual([prepared.added, prepared.updated], [0, 1]);
   assert.deepEqual(mergeAnnualImport(catalog, prepared).offerings, [

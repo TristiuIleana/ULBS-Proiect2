@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cont elev · Admitere Sibiu</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="p38.css">
+  <script type="module" src="account.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="P38-pub-catalog.html"><span class="brand-mark" aria-hidden="true">SB</span><span><strong>Admitere la liceu</strong><small>Județul Sibiu</small></span></a>
+      <nav aria-label="Navigare principală"><a href="P38-pub-catalog.html">Catalog</a><a href="P38-pub-simulator.html">Simulator</a><a href="P38-pub-guide.html">Ghid</a><a href="P38-pub-account.html" aria-current="page">Cont</a><a href="P38-adm-login.html">Admin</a></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro"><p class="prototype">Cont demonstrativ</p><h1>Contul meu</h1>
+      <p>Salvează lista de opțiuni și revino la simulările din acest browser.</p></div>
+    <div class="split">
+      <form class="panel stack" id="profile">
+        <h2>Profilul de admitere</h2>
+        <label>Media ta <input name="grade" inputmode="decimal" required></label>
+        <label>Adresă demonstrativă <select name="address"></select></label>
+        <p id="profile-count" class="muted small"></p>
+        <div class="controls"><button class="primary">Salvează profilul și lista</button><a href="P38-pub-simulator.html">Mergi la simulator</a></div>
+        <div id="saved-options"></div>
+        <p id="profile-status" class="muted small" role="status"></p>
+      </form>
+      <section class="panel stack"><h2>Simulări salvate</h2><div id="saved-simulations"></div></section>
+    </div>
+  </main>
+  <footer><div class="wrap small"><a href="preview-grid.html">Toate machetele</a> · <a href="https://www.edu.ro/admitere-liceu-si-inv-profesional">Ministerul Educației</a> · <a href="https://sbisj.ro/examene-nationale/admitere-in-licee/">ISJ Sibiu</a></div></footer>
+</body>
+</html>

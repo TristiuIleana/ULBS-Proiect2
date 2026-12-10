@@ -2,7 +2,7 @@ screens:
   - id: DS-P38
     status: confirmed
     confirmed: "2026-12-08"
-    mock: mocks/p38.html
+    mock: archive/p38.html
     tokens: DESIGN.md
     screenshots:
       catalog: screens/DS-P38-catalog.light.png
@@ -18,3 +18,44 @@ screens:
       - /ghid
       - /cont
       - /administrare
+  - id: DS-P38-preview
+    status: pending-review
+    mock: mocks/preview-grid.html
+    tokens: DESIGN.md
+    screens:
+      index:
+        mock: mocks/preview-grid.html
+        desktop: screens/DS-P38-preview-index.desktop.light.png
+        mobile: screens/DS-P38-preview-index.mobil.light.png
+      catalog:
+        mock: mocks/P38-pub-catalog.html
+        desktop: screens/DS-P38-preview-catalog.desktop.light.png
+        mobile: screens/DS-P38-preview-catalog.mobil.light.png
+      liceu:
+        mock: mocks/P38-pub-school-detail.html
+        desktop: screens/DS-P38-preview-liceu.desktop.light.png
+        mobile: screens/DS-P38-preview-liceu.mobil.light.png
+      simulator:
+        mock: mocks/P38-pub-simulator.html
+        desktop: screens/DS-P38-preview-simulator.desktop.light.png
+        mobile: screens/DS-P38-preview-simulator.mobil.light.png
+      ghid:
+        mock: mocks/P38-pub-guide.html
+        desktop: screens/DS-P38-preview-ghid.desktop.light.png
+        mobile: screens/DS-P38-preview-ghid.mobil.light.png
+      cont:
+        mock: mocks/P38-pub-account.html
+        desktop: screens/DS-P38-preview-cont.desktop.light.png
+        mobile: screens/DS-P38-preview-cont.mobil.light.png
+      login:
+        mock: mocks/P38-adm-login.html
+        desktop: screens/DS-P38-preview-login.desktop.light.png
+        mobile: screens/DS-P38-preview-login.mobil.light.png
+      medii:
+        mock: mocks/P38-adm-averages.html
+        desktop: screens/DS-P38-preview-medii.desktop.light.png
+        mobile: screens/DS-P38-preview-medii.mobil.light.png
+      licee:
+        mock: mocks/P38-adm-schools.html
+        desktop: screens/DS-P38-preview-licee.desktop.light.png
+        mobile: screens/DS-P38-preview-licee.mobil.light.png

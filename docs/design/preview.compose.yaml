@@ -1,0 +1,21 @@
+services:
+  preview:
+    image: busybox:1.37.0
+    ports:
+      - "127.0.0.1:17174:8080"
+    volumes:
+      - ./mocks:/mocks:ro
+      - ../../data/catalog.json:/assets/catalog.json:ro
+      - ../../data/addresses.json:/assets/addresses.json:ro
+      - ../../frontend/src/sibiu-basemap.geojson:/assets/sibiu-basemap.geojson:ro
+    command:
+      - sh
+      - -ec
+      - |
+        mkdir -p /www/data
+        ln -sf /mocks/*.html /mocks/*.css /mocks/*.js /mocks/*.mjs /www/
+        ln -sf /assets/catalog.json /assets/addresses.json /www/data/
+        ln -sf /assets/sibiu-basemap.geojson /www/
+        ln -sf /mocks/preview-grid.html /www/index.html
+        printf '.mjs:application/javascript\n.geojson:application/geo+json\n' > /tmp/preview-httpd.conf
+        exec httpd -f -p 8080 -h /www -c /tmp/preview-httpd.conf

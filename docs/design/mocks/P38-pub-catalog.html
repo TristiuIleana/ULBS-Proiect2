@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catalog · Admitere Sibiu</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="leaflet.css">
+  <script defer src="leaflet.js"></script>
+  <link rel="stylesheet" href="p38.css">
+  <script type="module" src="catalog.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="P38-pub-catalog.html"><span class="brand-mark" aria-hidden="true">SB</span><span><strong>Admitere la liceu</strong><small>Județul Sibiu</small></span></a>
+      <nav aria-label="Navigare principală"><a href="P38-pub-catalog.html" aria-current="page">Catalog</a><a href="P38-pub-simulator.html">Simulator</a><a href="P38-pub-guide.html">Ghid</a><a href="P38-pub-account.html">Cont</a><a href="P38-adm-login.html">Admin</a></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro"><p class="prototype">Eșantion din catalogul oficial · 2024–2026</p>
+        <h1>Unde intru cu media mea?</h1>
+        <p>Compară mediile ultimilor admiși, vezi liceele din Sibiu pe hartă și adaugă specializările preferate în simulator.</p>
+      </div>
+      <form class="panel search" id="search">
+        <label>Media ta <input name="grade" value="8,40" inputmode="decimal" placeholder="8,40" required></label>
+        <label>Adresă pentru distanță <input name="address" value="Piața Huet 5, Sibiu" placeholder="Stradă, număr, localitate"></label>
+        <label>Liceu <select name="school"><option value="">Toate liceele</option></select></label>
+        <button class="primary">Arată rezultatele</button>
+      </form>
+      <p class="status-line" id="search-status" role="status"></p>
+      <div class="split">
+        <div class="stack">
+          <div class="row"><h2>Specializări</h2><span class="muted small" id="result-count"></span></div>
+          <div class="results" id="results"></div>
+        </div>
+        <aside class="stack" aria-label="Hartă și comparații">
+          <div class="panel">
+            <div class="panel-title"><h2>Harta liceelor</h2></div>
+            <div id="map" aria-label="Hartă cu liceele din exemplu">
+              <p id="map-status" role="status">Se încarcă harta…</p>
+            </div>
+            <p id="map-legend" class="map-legend muted small">Distanțe în linie dreaptă de la Piața Huet 5, Sibiu.</p>
+          </div>
+          <div class="panel stack">
+            <h2>Compară liceele</h2>
+            <div class="two">
+              <label>Primul liceu <select id="compare-a"></select></label>
+              <label>Al doilea liceu <select id="compare-b"></select></label>
+            </div>
+            <div id="comparison" class="two"></div>
+          </div>
+          <div class="panel stack">
+            <h2>Variații 2024–2026</h2>
+            <div class="metric"><span class="muted small">Creștere în eșantion</span><strong>+0,10</strong><span>Filologie · Gheorghe Lazăr, Avrig</span></div>
+            <div class="metric"><span class="muted small">Scădere în eșantion</span><strong>−0,87</strong><span>Matematică-Informatică · Samuel von Brukenthal</span></div>
+          </div>
+        </aside>
+      </div>
+  </main>
+  <footer><div class="wrap small"><a href="preview-grid.html">Toate machetele</a> · <a href="https://www.edu.ro/admitere-liceu-si-inv-profesional">Ministerul Educației</a> · <a href="https://sbisj.ro/examene-nationale/admitere-in-licee/">ISJ Sibiu</a></div></footer>
+</body>
+</html>

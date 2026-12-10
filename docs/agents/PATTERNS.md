@@ -24,6 +24,7 @@
 - PATTERN-017 · Folosește istoricul routerului cu accesul la document verificat · candidate
 - PATTERN-018 · Publică imaginea înainte de deploy · candidate
 - PATTERN-019 · Preia pragurile din raportul anului de referință · candidate
+- PATTERN-020 · Servește resursele existente în previzualizarea machetelor · candidate
 
 ### [Test database](patterns/test-database.md)
 - PATTERN-016 · Izolează testele PostgreSQL care simulează timpul · candidate
@@ -32,7 +33,7 @@
 
 ## PATTERN-001 · Containerized server execution
 - **Status:** approved
-- **Confirmed:** 2026-12-04
+- **Confirmed:** 2026-12-10
 - **Use when:** Defining or launching backend services, databases, or API components.
 - **How:** Encapsulate runtime dependencies and configuration in Dockerfile and docker-compose.yml files.
 - **Example:** docs/agents/DECISIONS.md
@@ -194,3 +195,11 @@
 - **Example:** [Importul catalogului P38](../../data/catalog.mjs)
 - **Why:** Valorile republicate pot urma codurile noului an, chiar când codul a fost realocat altei specializări.
 - **Source:** Verificarea rapoartelor oficiale P38 · confidence high
+
+## PATTERN-020 · Servește resursele existente în previzualizarea machetelor
+- **Status:** candidate
+- **Use when:** Mai multe machete HTML folosesc harta sau datele deja prezente în repo.
+- **How:** Servește resursele de la aceeași origine cu machetele. Montează fișierele sursă cu acces de citire și verifică în browser consola, răspunsurile HTTP și afișarea la lățimile vizate.
+- **Example:** [Serverul de previzualizare P38](../design/preview.compose.yaml)
+- **Why:** Machetele folosesc catalogul și geometria din repo fără copii ale datelor sau cereri către servicii de hartă externe.
+- **Source:** Separarea machetelor P38 · confidence high

@@ -23,4 +23,25 @@ Antetul are fundal alb și indică pagina activă prin accentul indigo. Carduril
 
 Ecusoanele de marjă afișează valoarea cu semn și un text scurt. Verdele indică o medie peste prag, roșul indică o medie sub prag, iar portocaliul indică egalitatea, un prag lipsă sau un an necomparabil. O marjă numerică poate fi afișată și pentru un prag cunoscut, dar necomparabil, cu eticheta „Incert”.
 
-Harta Leaflet folosește un fundal vectorial local de culoare deschisă, cu drumuri gri, ape albastre și zone verzi discrete. Geometria simplificată provine din extrasul OpenStreetMap pentru România. În machetă, geometria și biblioteca sunt incluse în HTML. În aplicație, biblioteca și geometria vor fi livrate împreună cu interfața. Marcajele rămân interactive și fundalul se afișează fără cereri de tile-uri. [Extras Geofabrik](https://download.geofabrik.de/europe/romania.html) · [Date OpenStreetMap și licența ODbL](https://www.openstreetmap.org/copyright)
+Harta Leaflet folosește un fundal vectorial local de culoare deschisă, cu drumuri gri, ape albastre și zone verzi discrete. Geometria simplificată provine din extrasul OpenStreetMap pentru România. Catalogul și panoul de licee partajează biblioteca Leaflet locală și folosesc același fișier GeoJSON ca aplicația. Marcajele rămân interactive și fundalul se afișează fără cereri de tile-uri. [Extras Geofabrik](https://download.geofabrik.de/europe/romania.html) · [Date OpenStreetMap și licența ODbL](https://www.openstreetmap.org/copyright)
+
+## Machete pentru aprobare
+
+Deschide [indexul de previzualizare](http://localhost:17174/preview-grid.html) pentru a parcurge cele cinci ecrane Public și cele trei ecrane Admin. Fiecare ecran are propriul fișier HTML și folosește tema luminoasă inclusiv când sistemul solicită o temă întunecată. Starea de aprobare și capturile de referință sunt în [registrul de design](registry.yaml).
+
+| Ecran | Machetă |
+| --- | --- |
+| Catalog specializări | [P38-pub-catalog.html](mocks/P38-pub-catalog.html) |
+| Detaliu liceu | [P38-pub-school-detail.html](mocks/P38-pub-school-detail.html) |
+| Simulator | [P38-pub-simulator.html](mocks/P38-pub-simulator.html) |
+| Ghid de admitere | [P38-pub-guide.html](mocks/P38-pub-guide.html) |
+| Cont elev | [P38-pub-account.html](mocks/P38-pub-account.html) |
+| Autentificare administrator | [P38-adm-login.html](mocks/P38-adm-login.html) |
+| Medii și locuri | [P38-adm-averages.html](mocks/P38-adm-averages.html) |
+| Licee și specializări | [P38-adm-schools.html](mocks/P38-adm-schools.html) |
+
+Pe desktop, rezultatele catalogului și harta stau în coloane. Pe mobil, harta și comparațiile urmează rezultatele. Tabelul Admin derulează în interiorul cardului și păstrează antetul vizibil. Filtrele și acțiunile se așază pe mai multe rânduri la lățimi mici.
+
+Panoul **Medii și locuri** listează catalogul oficial pentru 2024–2026. Căutarea combină textul, liceul și anul. Editarea rapidă permite salvarea sau anularea pe rând și afișează distinct valorile lipsă și zero locuri. Adăugarea unui an îl face disponibil pentru import. Importul JSON previzualizează ofertele noi, actualizate și identice înainte de aplicare.
+
+Panoul **Licee și specializări** permite verificarea coordonatelor pe hartă și afișează istoricul modificărilor de mapare. Formularele, opțiunile și rulările salvate sunt descrise în [nota machetelor](mocks/p38.md).

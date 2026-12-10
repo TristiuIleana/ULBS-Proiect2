@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Medii și locuri · Admitere Sibiu</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="p38.css">
+  <script type="module" src="averages.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="P38-pub-catalog.html"><span class="brand-mark" aria-hidden="true">SB</span><span><strong>Admitere la liceu</strong><small>Județul Sibiu</small></span></a>
+      <nav aria-label="Navigare principală"><a href="P38-adm-averages.html" aria-current="page">Medii și locuri</a><a href="P38-adm-schools.html">Licee</a><a href="P38-adm-login.html">Ieșire</a></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="admin-body">
+      <div class="intro"><p class="prototype">Administrare · Machetă</p><h1>Medii și locuri</h1>
+        <p>Consultă și actualizează oferta pe ani de admitere. Modificările demonstrative se păstrează în acest browser.</p></div>
+      <p id="catalog-status" class="status-line" role="status">Se încarcă datele catalogului…</p>
+      <section id="annual-panel" class="panel stack" hidden>
+        <div class="panel-title"><h2>Oferte de admitere</h2>
+          <div class="actions"><button id="open-year">Adaugă an</button><button id="open-import" class="primary">Importă catalog anual</button></div>
+        </div>
+        <div class="admin-filters">
+          <label class="search-field">Caută în catalog <input id="filter-search" type="search" placeholder="Liceu, specializare sau cod"></label>
+          <label>Liceu <select id="filter-school"></select></label>
+          <label>An <select id="filter-year"></select></label>
+        </div>
+        <p id="annual-count" class="muted small" role="status"></p>
+        <p class="table-hint muted small">Derulează tabelul pentru a vedea mediile, locurile și acțiunile.</p>
+        <div class="table-wrap scroll-table" role="region" aria-label="Tabelul ofertelor de admitere" tabindex="0">
+          <table class="admin-table"><thead><tr><th scope="col">An</th><th scope="col">Cod</th><th class="school-cell" scope="col">Liceu</th><th class="offering-cell" scope="col">Specializare</th><th scope="col">Ultima medie</th><th scope="col">Locuri</th><th scope="col">Acțiuni</th></tr></thead><tbody id="annual-rows"></tbody></table>
+        </div>
+      </section>
+      <section id="import-history" class="panel stack" hidden><h2>Istoric importuri</h2><div id="import-records"></div></section>
+    </div>
+    <dialog id="year-dialog" aria-labelledby="year-title"><form class="stack" id="year-form">
+      <h2 id="year-title">Adaugă an de admitere</h2>
+      <label>An <input name="year" type="number" min="2000" max="2100" required></label>
+      <p id="year-status" class="small error" role="status"></p>
+      <div class="controls"><button class="primary">Adaugă anul</button><button type="button" data-close>Anulează</button></div>
+    </form></dialog>
+    <dialog id="import-dialog" aria-labelledby="import-title"><form id="import-form" class="stack">
+      <h2 id="import-title">Importă catalog anual</h2>
+      <div class="two"><label>An <select name="year"></select></label><label>Fișier de catalog <input name="file" type="file" accept=".json,application/json" required></label></div>
+      <p id="import-status" class="small" role="status"></p>
+      <div id="import-preview" class="stack" hidden></div>
+      <div class="controls"><button>Verifică fișierul</button><button id="apply-import" class="primary" type="button" hidden>Aplică importul</button><button type="button" data-close>Închide</button></div>
+    </form></dialog>
+  </main>
+  <footer><div class="wrap small"><a href="preview-grid.html">Toate machetele</a> · <a href="https://www.edu.ro/admitere-liceu-si-inv-profesional">Ministerul Educației</a> · <a href="https://sbisj.ro/examene-nationale/admitere-in-licee/">ISJ Sibiu</a></div></footer>
+</body>
+</html>

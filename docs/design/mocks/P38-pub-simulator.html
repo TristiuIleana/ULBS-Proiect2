@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulator · Admitere Sibiu</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="p38.css">
+  <script type="module" src="simulator.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="P38-pub-catalog.html"><span class="brand-mark" aria-hidden="true">SB</span><span><strong>Admitere la liceu</strong><small>Județul Sibiu</small></span></a>
+      <nav aria-label="Navigare principală"><a href="P38-pub-catalog.html">Catalog</a><a href="P38-pub-simulator.html" aria-current="page">Simulator</a><a href="P38-pub-guide.html">Ghid</a><a href="P38-pub-account.html">Cont</a><a href="P38-adm-login.html">Admin</a></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro"><p class="prototype">Repartizare computerizată · 2024–2026</p><h1>Simulator de admitere</h1><p>Ordonează opțiunile după preferință și vezi unde te-ai fi încadrat în fiecare dintre anii din eșantion.</p></div>
+      <div class="split">
+        <div class="panel stack">
+          <div class="panel-title"><h2>Lista ta de opțiuni</h2><a href="P38-pub-catalog.html">Adaugă din catalog</a></div>
+          <div id="choices"></div>
+          <form id="simulation-form" class="row">
+            <label>Media ta <input name="grade" value="8,40" inputmode="decimal" required></label>
+            <div class="controls"><button class="primary">Simulează</button><button type="button" id="save-simulation">Salvează simularea</button><button type="button" id="print">Exportă PDF</button></div>
+          </form><p id="simulation-status" class="status-line small" role="status"></p>
+        </div>
+        <div class="stack">
+          <div class="notice"><p><strong>Estimare istorică</strong></p><p class="small">Rezultatele nu garantează admiterea. Locurile, metodologia și departajarea variază între ani.</p></div>
+          <div class="panel stack">
+            <h2>Rezultate pe ani</h2>
+            <p id="risk" class="warning small" role="status"></p>
+            <div class="table-wrap"><table><thead><tr><th scope="col">An</th><th scope="col">Prima potrivire estimată</th></tr></thead><tbody id="estimate"></tbody></table></div>
+          </div>
+        </div>
+      </div>
+  </main>
+  <footer><div class="wrap small"><a href="preview-grid.html">Toate machetele</a> · <a href="https://www.edu.ro/admitere-liceu-si-inv-profesional">Ministerul Educației</a> · <a href="https://sbisj.ro/examene-nationale/admitere-in-licee/">ISJ Sibiu</a></div></footer>
+</body>
+</html>

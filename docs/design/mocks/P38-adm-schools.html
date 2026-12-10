@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Licee și specializări · Admitere Sibiu</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="leaflet.css">
+  <script defer src="leaflet.js"></script>
+  <link rel="stylesheet" href="p38.css">
+  <script type="module" src="schools.mjs"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="P38-pub-catalog.html"><span class="brand-mark" aria-hidden="true">SB</span><span><strong>Admitere la liceu</strong><small>Județul Sibiu</small></span></a>
+      <nav aria-label="Navigare principală"><a href="P38-adm-averages.html">Medii și locuri</a><a href="P38-adm-schools.html" aria-current="page">Licee</a><a href="P38-adm-login.html">Ieșire</a></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="admin-body">
+      <div class="intro"><p class="prototype">Administrare · Machetă</p><h1>Licee și specializări</h1>
+        <p>Actualizează datele liceelor, poziția pe hartă și legăturile dintre ofertele anuale.</p></div>
+      <p id="catalog-status" class="status-line" role="status">Se încarcă datele catalogului…</p>
+      <div id="schools-panel" class="stack" hidden>
+        <section class="panel stack"><div class="panel-title"><h2>Unități de învățământ</h2><button id="new-school">Adaugă liceu</button></div>
+          <label>Caută liceu <input id="school-search" type="search" placeholder="Denumire sau localitate"></label>
+          <label>Liceu <select id="school-picker"></select></label>
+        </section>
+        <div class="split">
+          <form id="school-form" class="panel stack">
+            <h2>Datele liceului</h2>
+            <label>Denumire <input name="name" required maxlength="250"></label>
+            <label>Adresă <input name="address" required maxlength="400"></label>
+            <div class="two">
+              <label>Latitudine <input name="latitude" type="number" min="-90" max="90" step="any"></label>
+              <label>Longitudine <input name="longitude" type="number" min="-180" max="180" step="any"></label>
+            </div>
+            <div class="controls"><button class="primary">Salvează liceul</button><button id="cancel-school" type="button" hidden>Anulează</button></div>
+            <p id="school-status" class="small" role="status"></p>
+          </form>
+          <section class="panel stack">
+            <h2>Poziție pe hartă</h2>
+            <div id="map" aria-label="Previzualizarea poziției liceului"><p id="map-status" role="status">Se încarcă harta…</p></div>
+            <p id="coordinate-status" class="muted small" role="status"></p>
+          </section>
+        </div>
+        <section id="specializations" class="panel stack">
+          <div class="panel-title"><h2>Specializări și mapări între ani</h2><button id="new-specialization">Adaugă specializare</button></div>
+          <label>Ofertă anuală <select id="offering-picker"></select></label>
+          <form id="offering-form" class="stack">
+            <div class="two"><label>An <input name="year" type="number" min="2000" max="2100" required></label><label>Cod <input name="code" inputmode="numeric" pattern="[0-9]{1,6}" required></label></div>
+            <div class="two"><label>Specializare <input name="name" required maxlength="250"></label><label>Limba de predare <input name="language" required maxlength="120"></label></div>
+            <label>Serie istorică <input name="seriesId" maxlength="250" placeholder="Exemplu 2026:101"></label>
+            <label class="inline-check"><input name="comparable" type="checkbox"> Istoric comparabil</label>
+            <div class="controls"><button class="primary">Salvează specializarea</button><button id="cancel-offering" type="button" hidden>Anulează</button></div>
+            <p id="offering-status" class="small" role="status"></p>
+          </form>
+          <p id="no-offerings" class="muted small" hidden>Nu există specializări pentru liceul selectat.</p>
+          <div><h3>Istoric modificări ale mapărilor</h3><div id="mapping-history"></div></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer><div class="wrap small"><a href="preview-grid.html">Toate machetele</a> · <a href="https://www.edu.ro/admitere-liceu-si-inv-profesional">Ministerul Educației</a> · <a href="https://sbisj.ro/examene-nationale/admitere-in-licee/">ISJ Sibiu</a></div></footer>
+</body>
+</html>
