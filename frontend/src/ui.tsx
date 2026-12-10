@@ -19,6 +19,11 @@ export function Margin({ value, comparable = true, measured = true }: {
   const zero = /^-?0+(?:\.0+)?$/.test(value);
   const tone = !comparable || zero ? 'uncertain' : negative ? 'below' : 'above';
   const label = !comparable ? 'Incert' : zero ? 'La prag' : negative ? 'Sub prag' : 'Peste';
-  const signed = zero ? '0,00' : negative ? '−' + gradeLabel(value.slice(1)) : '+' + gradeLabel(value);
-  return <span className={`badge margin-badge ${tone}`}><strong>{signed}</strong> {label}</span>;
+  const magnitude = negative ? value.slice(1) : value;
+  const rounded = gradeLabel(magnitude);
+  const sign = negative ? '−' : '+';
+  const roundsToZero = !zero && rounded === '0,00';
+  const display = zero ? rounded : roundsToZero ? '<0,01' : sign + rounded;
+  const exact = roundsToZero ? sign + magnitude.replace('.', ',') : undefined;
+  return <span className={`badge margin-badge ${tone}`} title={exact}><strong>{display}</strong> {label}</span>;
 }
