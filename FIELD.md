@@ -1,6 +1,6 @@
 # Evidență din teren P38
 
-Interviul cu Duțu Ioan, diriginte la clasa a VIII-a, s-a desfășurat prin mesaj scris. Întrebările au fost trimise la 08.12.2026, iar răspunsurile au fost primite la 09.12.2026. Acordul de menționare și transcrierea integrală sunt consemnate în [INTERVIEW.md](INTERVIEW.md).
+Interviul cu Duțu Ioan, diriginte la clasa a VIII-a, s-a desfășurat în scris. Întrebările au fost trimise pe 2026-12-08, iar răspunsurile au fost primite pe 2026-12-09. Acordul de menționare și folosire a răspunsurilor în proiect și transcrierea integrală sunt consemnate în [INTERVIEW.md](INTERVIEW.md).
 
 ## Ce susține interviul
 
@@ -15,16 +15,17 @@ Marjele orientative și lungimile de listă din răspunsurile 6 și 7 sunt recom
 
 ## Stadiul validării
 
-Răspunsurile primite documentează consultarea unui diriginte și susțin abordarea privind ordinea preferințelor, comparația istorică și comunicarea incertitudinii. [Q-013](docs/agents/OPEN-QUESTIONS.md#q-013--validarea-ghidului-și-simulatorului-p38) este închisă cu aceste observații. Confirmarea formulărilor finale, inclusiv departajarea, și probarea ghidului și simulatorului live de către interlocutor rămân neconfirmate.
+Răspunsurile primite documentează consultarea dirigintelui și susțin abordarea privind ordinea preferințelor, comparația istorică și comunicarea incertitudinii. [Q-013](docs/agents/OPEN-QUESTIONS.md#q-013--validarea-ghidului-și-simulatorului-p38) consemnează aceste observații. Confirmarea formulărilor finale, inclusiv departajarea, și feedbackul interlocutorului după probarea ghidului și simulatorului rămân în așteptare. Demo-ul cu interlocutorul este de realizat până la 20 decembrie 2026. [Secțiunea pentru feedback](INTERVIEW.md#feedback-după-demo-pe-live)
 
 ## Verificări tehnice în producție
 
-La 10.12.2026, versiunii `f8fd988` i-au trecut [CI](https://github.com/TristiuIleana/ULBS-Proiect2/actions/runs/48496962125) și [Publish and deploy](https://github.com/TristiuIleana/ULBS-Proiect2/actions/runs/48496961998). Rularea directă a `scripts/smoke.sh` pe domeniul public a trecut și a confirmat răspunsurile pentru catalog, ghid și ruta simulatorului.
+La 10.12.2026, versiunii `f8fd988` i-au trecut [CI](https://github.com/TristiuIleana/ULBS-Proiect2/actions/runs/48496962125) și [Publish and deploy](https://github.com/TristiuIleana/ULBS-Proiect2/actions/runs/48496961998). La auditul din 10.12.2026, rularea directă a `scripts/smoke.sh` pe domeniul public a trecut. Cele două simulări și verificarea celor cinci marje au fost rulate separat prin API-ul public.
 
 | Verificare tehnică live · 10.12.2026 | Rezultat observat |
 | --- | --- |
 | `GET /api/guide` | Ghidul livrează explicația repartizării computerizate și `validated: false`. |
 | `POST /api/simulator` cu `grade: "8.40"` și `options: ["2024:113", "2024:130"]` | Poziția 2 în 2024 cu marjă +0,33 și în 2026 cu +0,43. Egalitate la poziția 2 în 2025 și avertisment de risc pentru acel an. Identificatorii sunt ai seriilor istorice. |
 | `POST /api/simulator` cu `grade: "8.40"` și `options: ["2024:113"]` | Media este sub toate cele trei praguri comparabile pentru opțiunea dată. Lista este marcată ca riscantă în fiecare an. |
+| `GET /api/explore?grade=8.40` | Cele cinci marje coincid cu reperele din DATA.md. Codurile 113 (2024), 129 (2025), 106 (2026), 135 (2026) și 114 (2026) au marjele −1,17, 0,00, −0,57, +2,35 și −0,55. |
 
-Scenariile de mai sus au fost rulate tehnic pe [aplicația publică](https://admitere-licee.duckdns.org/). Pentru catalog sunt disponibile și [cele cinci repere pentru media 8,40](DATA.md#verificare-manuală-pentru-media-840).
+[Aplicația publică](https://admitere-licee.duckdns.org/) · [Reperele catalogului pentru media 8,40](DATA.md#verificare-manuală-pentru-media-840)
