@@ -21,7 +21,7 @@
 - Q-010 · Confirmarea programărilor create la recepție · _answered_
 - Q-011 · Programări blocate online și operații Waitlist la recepție · _answered_
 - Q-012 · Marcarea vizitelor și domeniul exportului calendaristic · _answered_
-- Q-013 · Validarea ghidului și simulatorului P38
+- Q-013 · Validarea ghidului și simulatorului P38 · _answered_
 
 ---
 
@@ -124,7 +124,10 @@
 ---
 
 ## Q-013 · Validarea ghidului și simulatorului P38
-- **Status:** open
+- **Status:** answered
 - **Date:** 2026-12-08
+- **Confirmed:** 2026-12-10
 - **Question:** Ce observații și ce confirmare oferă un diriginte sau consilier pentru ghidul și simulatorul P38?
-- **Evidence:** Utilizatorul a precizat că interviul și validarea sunt încă în așteptare. Dovezile se consemnează în `INTERVIEW.md` fără date personale.
+- **Answer:** În răspunsurile scrise primite la 2026-12-09, dirigintele explică ordinea preferințelor, prima opțiune cu locuri disponibile și importanța verificării codurilor. El recomandă comparația pragurilor din mai mulți ani, semnalarea schimbărilor de locuri și explicarea incertitudinii. Răspunsurile susțin abordarea P38. Confirmarea textului final și probarea live de către interlocutor rămân neconfirmate.
+- **Evidence:** [Transcrierea interviului](../../INTERVIEW.md) · [Evidența din teren și testele live](../../FIELD.md)
+- **Decision:** [D-021](DECISIONS.md#d-021--ordinea-opțiunilor-și-verificarea-codurilor-p38) · [D-022](DECISIONS.md#d-022--comparabilitatea-și-limitele-estimării-p38)

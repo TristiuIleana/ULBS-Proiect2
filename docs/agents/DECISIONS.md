@@ -10,6 +10,8 @@
 - D-001 · Docker for all server components
 - D-002 · Application stack NestJS PostgreSQL React in Docker
 - D-020 · Runtime, geocodare și estimări pentru P38
+- D-021 · Ordinea opțiunilor și verificarea codurilor P38
+- D-022 · Comparabilitatea și limitele estimării P38
 - D-003 · Visual identity and design tokens
 - D-004 · Salon schedule, split interleaving, waitlist locking and Mailpit
 - D-018 · Prag configurabil pentru modificarea rezervărilor
@@ -59,8 +61,30 @@
 - **Confirmed:** 2026-12-10
 - **Rule:** Pentru P38, aplicația NestJS ascultă pe `0.0.0.0:8000`, servește API-ul sub `/api` și interfața React compilată din aceeași imagine Docker. PostgreSQL rulează separat și se conectează prin `DATABASE_URL`. Producția folosește `reverse_proxy app:8000`. Compose local expune aplicația la `localhost:17173`. Geocodarea folosește date locale cu cache și distanță în linie dreaptă. Pentru fiecare an comparabil, lista este riscantă dacă nicio opțiune cu un prag cunoscut nu are pragul strict sub media elevului. Egalitatea și absența istoricului comparabil se afișează ca stări distincte de incertitudine.
 - **Why:** Folosește o singură origine pentru interfață și API, păstrează separarea bazei de date și limitează simularea la concluzii pe care pragurile istorice le pot susține.
-- **Evidence:** Confirmarea explicită a utilizatorului din 2026-12-08.
+- **Evidence:** Confirmarea explicită a utilizatorului din 2026-12-08. Interviul din 2026-12-09 explică limitele pragurilor când se schimbă oferta, importanța incertitudinii și rolul timpului real de navetă în alegerea liceului. [Întrebarea 5](../../INTERVIEW.md#intrebarea-5) · [Întrebarea 8](../../INTERVIEW.md#intrebarea-8) · [Întrebarea 12](../../INTERVIEW.md#intrebarea-12)
 - **Source:** user · confidence high
+
+---
+
+## D-021 · Ordinea opțiunilor și verificarea codurilor P38
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Confirmed:** 2026-12-10
+- **Rule:** Ghidul explică repartizarea la prima opțiune cu locuri disponibile, în ordinea preferințelor elevului. Simulatorul parcurge opțiunile în ordinea aleasă. Exportul PDF păstrează această ordine și afișează specializarea, liceul, codul și anul pentru fiecare ofertă disponibilă, cu indicația de a verifica lista în broșura oficială pentru anul admiterii.
+- **Why:** Elevii își revizuiesc lista pe parcursul anului. O ordine diferită de preferințe sau o cifră greșită în cod poate duce la altă specializare.
+- **Evidence:** Interviul scris din 2026-12-09. [Întrebările 1–3](../../INTERVIEW.md#intrebarea-1) · [Întrebarea 7](../../INTERVIEW.md#intrebarea-7) · [Întrebările 9–11](../../INTERVIEW.md#intrebarea-9) · [Evidență din teren](../../FIELD.md)
+- **Source:** interviu cu un diriginte și confirmarea utilizatorului din 2026-12-10 · confidence high
+
+---
+
+## D-022 · Comparabilitatea și limitele estimării P38
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Confirmed:** 2026-12-10
+- **Rule:** Catalogul afișează ultima medie și numărul de locuri pe an, când sunt disponibile, și semnalează seriile fără istoric comparabil. Simulatorul prezintă estimări pentru anii disponibili și explică impactul variațiilor de locuri, metodologie și cerere. Egalitatea, lipsa unui prag comparabil și avertismentul anual urmează D-020.
+- **Why:** Locurile și specializările se pot schimba între ani. Datele istorice oferă context pentru decizie, iar admiterea depinde de oferta și opțiunile candidaților din anul curent.
+- **Evidence:** Interviul scris din 2026-12-09. [Istoricul mediilor, întrebarea 4](../../INTERVIEW.md#intrebarea-4) · [Schimbarea ofertei, întrebarea 5](../../INTERVIEW.md#intrebarea-5) · [Marja, întrebarea 6](../../INTERVIEW.md#intrebarea-6) · [Transparența simulatorului, întrebarea 12](../../INTERVIEW.md#intrebarea-12)
+- **Source:** interviu cu un diriginte și confirmarea utilizatorului din 2026-12-10 · confidence high
 
 ---
 
