@@ -12,7 +12,8 @@ const frontend = resolve('dist/web');
 
 @Controller()
 class WebController {
-  @Get(['/', 'explorare', 'simulator', 'ghid', 'cont', 'administrare', 'liceu/:id'])
+  @Get(['/', 'explorare', 'simulator', 'ghid', 'cont', 'administrare',
+    'administrare/autentificare', 'administrare/licee', 'liceu/:id'])
   index(@Res() response: Response) {
     response.sendFile(resolve(frontend, 'index.html'), { maxAge: 0 });
   }

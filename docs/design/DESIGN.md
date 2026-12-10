@@ -25,9 +25,9 @@ Ecusoanele de marjă afișează valoarea cu semn și un text scurt. Verdele indi
 
 Harta Leaflet folosește un fundal vectorial local de culoare deschisă, cu drumuri gri, ape albastre și zone verzi discrete. Geometria simplificată provine din extrasul OpenStreetMap pentru România. Catalogul și panoul de licee partajează biblioteca Leaflet locală și folosesc același fișier GeoJSON ca aplicația. Marcajele rămân interactive și fundalul se afișează fără cereri de tile-uri. [Extras Geofabrik](https://download.geofabrik.de/europe/romania.html) · [Date OpenStreetMap și licența ODbL](https://www.openstreetmap.org/copyright)
 
-## Machete pentru aprobare
+## Machete aprobate
 
-Deschide [indexul de previzualizare](http://localhost:17174/preview-grid.html) pentru a parcurge cele cinci ecrane Public și cele trei ecrane Admin. Fiecare ecran are propriul fișier HTML și folosește tema luminoasă inclusiv când sistemul solicită o temă întunecată. Starea de aprobare și capturile de referință sunt în [registrul de design](registry.yaml).
+Deschide [indexul de previzualizare](http://localhost:17174/preview-grid.html) pentru a parcurge cele cinci ecrane Public și cele trei ecrane Admin. Fiecare ecran are propriul fișier HTML și folosește tema luminoasă inclusiv când sistemul solicită o temă întunecată. [Registrul de design](registry.yaml) include rutele Admin, capturile aprobate și capturile aplicației pe desktop și mobil.
 
 | Ecran | Machetă |
 | --- | --- |

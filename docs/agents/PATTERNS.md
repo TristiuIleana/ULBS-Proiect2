@@ -25,6 +25,7 @@
 - PATTERN-018 · Publică imaginea înainte de deploy · candidate
 - PATTERN-019 · Preia pragurile din raportul anului de referință · candidate
 - PATTERN-020 · Servește resursele existente în previzualizarea machetelor · candidate
+- PATTERN-021 · Include coordonatele editabile în cheia de cache a geocodării · candidate
 
 ### [Test database](patterns/test-database.md)
 - PATTERN-016 · Izolează testele PostgreSQL care simulează timpul · candidate
@@ -203,3 +204,11 @@
 - **Example:** [Serverul de previzualizare P38](../design/preview.compose.yaml)
 - **Why:** Machetele folosesc catalogul și geometria din repo fără copii ale datelor sau cereri către servicii de hartă externe.
 - **Source:** Separarea machetelor P38 · confidence high
+
+## PATTERN-021 · Include coordonatele editabile în cheia de cache a geocodării
+- **Status:** candidate
+- **Use when:** O adresă poate fi rezolvată dintr-o înregistrare editabilă sau dintr-un index local.
+- **How:** Identifică înregistrarea curentă înainte de a calcula cheia de cache. Include coordonatele ei și versiunea indexului în cheie, astfel încât o editare sau eliminare a potrivirii schimbă cheia folosită.
+- **Example:** [Geocodarea P38](../../server/src/database.ts)
+- **Why:** O coordonată corectată devine disponibilă imediat, inclusiv când adresa are o intrare în cache.
+- **Source:** Implementarea Admin P38 · confidence high

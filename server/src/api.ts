@@ -1,12 +1,15 @@
 import {
   BadRequestException, Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, Req, Res,
-  ServiceUnavailableException, StreamableFile
+  ServiceUnavailableException, StreamableFile, UnauthorizedException
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { Accounts } from './accounts';
 import { Database } from './database';
-import { distanceKm, estimate, explore, gradeSchema } from './domain';
+import {
+  admissionYearSchema, distanceKm, estimate, explore, gradeSchema, offeringCreateSchema,
+  offeringDetailsSchema, offeringResultsSchema, schoolEditSchema
+} from './domain';
 import { guide } from './guide';
 import { optionsPdf } from './pdf';
 
@@ -19,6 +22,7 @@ const registrationSchema = loginSchema.extend({ password: z.string().min(12).max
 const profileSchema = z.object({ grade: gradeSchema.nullable(), address: optionalAddress, options: optionsSchema });
 const simulatorSchema = z.object({ grade: gradeSchema, options: optionsSchema });
 const mappingSchema = z.object({ seriesId: z.string().trim().min(1).max(250), comparable: z.boolean() });
+const yearParam = z.string().regex(/^\d{4}$/).transform(Number).pipe(admissionYearSchema);
 
 function validate<T>(schema: z.ZodType<T>, input: unknown): T {
   const parsed = schema.safeParse(input);
@@ -137,6 +141,68 @@ export class ApiController {
   async adminHistory(@Req() request: Request) {
     await this.accounts.require(request, true);
     return this.db.adminHistory();
+  }
+
+  @Post('admin/login')
+  @HttpCode(200)
+  async adminLogin(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    const { email, password } = validate(loginSchema, body);
+    const user = await this.accounts.authenticate(email, password);
+    if (user.role !== 'admin') throw new UnauthorizedException('E-mail sau parolă incorectă.');
+    await this.accounts.startSession(request, response, user.id);
+    return { user };
+  }
+
+  @Get('admin/catalog')
+  async adminCatalog(@Req() request: Request) {
+    await this.accounts.require(request, true);
+    return this.db.catalog(true);
+  }
+
+  @Post('admin/years')
+  async adminYear(@Req() request: Request, @Body() body: unknown) {
+    await this.accounts.require(request, true);
+    const { year } = validate(z.object({ year: admissionYearSchema }), body);
+    return this.db.addAdmissionYear(year);
+  }
+
+  @Post('admin/schools')
+  async adminCreateSchool(@Req() request: Request, @Body() body: unknown) {
+    await this.accounts.require(request, true);
+    return this.db.saveSchool(validate(schoolEditSchema, body));
+  }
+
+  @Patch('admin/schools/:id')
+  async adminUpdateSchool(@Req() request: Request, @Param('id') id: string, @Body() body: unknown) {
+    await this.accounts.require(request, true);
+    return this.db.saveSchool(validate(schoolEditSchema, body), id);
+  }
+
+  @Post('admin/offerings')
+  async adminCreateOffering(@Req() request: Request, @Body() body: unknown) {
+    await this.accounts.require(request, true);
+    return this.db.addOffering(validate(offeringCreateSchema, body));
+  }
+
+  @Patch('admin/offerings/:year/:code')
+  async adminResults(@Req() request: Request, @Param('year') yearText: string, @Param('code') code: string, @Body() body: unknown) {
+    await this.accounts.require(request, true);
+    return this.db.updateResults(validate(yearParam, yearText), code, validate(offeringResultsSchema, body));
+  }
+
+  @Patch('admin/offerings/:year/:code/details')
+  async adminOfferingDetails(
+    @Req() request: Request, @Param('year') yearText: string, @Param('code') code: string, @Body() body: unknown
+  ) {
+    const user = await this.accounts.require(request, true);
+    return this.db.updateOffering(validate(yearParam, yearText), code, validate(offeringDetailsSchema, body), user.id);
+  }
+
+  @Post('admin/import/preview')
+  @HttpCode(200)
+  async adminImportPreview(@Req() request: Request, @Body() body: unknown) {
+    await this.accounts.require(request, true);
+    return this.db.previewImport(body);
   }
 
   @Post('admin/import')

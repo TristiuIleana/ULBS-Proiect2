@@ -27,6 +27,8 @@ export interface Geocode {
 
 export const initialDraft: Draft = { grade: '8,40', address: '', options: [] };
 export const gradeLabel = (value: string | null) => value === null ? '—' : value.replace('.', ',');
+export const searchText = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '')
+  .toLowerCase().trim();
 
 export function canonicalGrade(value: string) {
   const score = value.trim().replace(',', '.');
@@ -34,6 +36,12 @@ export function canonicalGrade(value: string) {
     throw new Error('Introdu o medie între 1 și 10, cu cel mult șase zecimale.');
   }
   return score;
+}
+
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
 }
 
 export async function request(path: string, method = 'GET', body?: unknown, signal?: AbortSignal) {
@@ -45,7 +53,7 @@ export async function request(path: string, method = 'GET', body?: unknown, sign
   if (!response.ok) {
     const data = await response.json().catch(() => null);
     const message = Array.isArray(data?.message) ? data.message.join(' ') : data?.message;
-    throw new Error(typeof message === 'string' ? message : 'Cererea nu a putut fi finalizată.');
+    throw new ApiError(typeof message === 'string' ? message : 'Cererea nu a putut fi finalizată.', response.status);
   }
   return response;
 }

@@ -2,8 +2,12 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException, 
 import { readFile } from 'node:fs/promises';
 import { Pool, PoolClient, QueryResultRow } from 'pg';
 import { z } from 'zod';
-import { addressKey, addressSchema, Catalog, catalogSchema, GeocodedLocation } from './domain';
-import { createHash } from 'node:crypto';
+import {
+  addressKey, addressSchema, catalogSchema, offeringCreateSchema, offeringDetailsSchema,
+  offeringResultsSchema, schoolEditSchema
+} from './domain';
+import type { Catalog, GeocodedLocation, School } from './domain';
+import { createHash, randomUUID } from 'node:crypto';
 
 const migration = `
 CREATE TABLE IF NOT EXISTS p38_migrations (
@@ -55,6 +59,33 @@ CREATE TABLE IF NOT EXISTS p38_address_cache (
 `;
 
 const catalogLock = 'SELECT pg_advisory_xact_lock(931038, 1)';
+const adminMigration = `
+CREATE TABLE p38_admission_years (year integer PRIMARY KEY CHECK (year BETWEEN 2000 AND 2100));
+INSERT INTO p38_admission_years(year) SELECT DISTINCT year FROM p38_offerings;
+ALTER TABLE p38_offerings ADD CONSTRAINT p38_offering_admission_year
+  FOREIGN KEY (year) REFERENCES p38_admission_years(year);
+ALTER TABLE p38_schools ADD COLUMN manually_edited boolean NOT NULL DEFAULT false,
+  ADD COLUMN address_key text NOT NULL DEFAULT '';
+CREATE INDEX p38_school_address ON p38_schools(address_key);
+DELETE FROM p38_address_cache;
+`;
+const offeringInput = `
+  SELECT year, code, "schoolId" AS school_id, profile, name, language, bilingual,
+    track, attendance, dual, seats, occupied, cutoff::numeric AS cutoff
+  FROM jsonb_to_recordset($1::jsonb) AS a(
+    year integer, code text, "schoolId" text, profile text, name text, language text, bilingual text,
+    track text, attendance text, dual boolean, seats integer, occupied integer, cutoff text
+  )
+`;
+const mappingConflict = 'Există deja o specializare comparabilă în seria și anul alese.';
+
+function parseCatalog(input: unknown) {
+  const parsed = catalogSchema.safeParse(input);
+  if (!parsed.success) throw new BadRequestException(parsed.error.issues.slice(0, 20).map(
+    (issue) => `${issue.path.join('.')}: ${issue.message}`
+  ));
+  return parsed.data;
+}
 
 @Injectable()
 export class Database implements OnModuleDestroy {
@@ -92,6 +123,18 @@ export class Database implements OnModuleDestroy {
     }
   }
 
+  private async editCatalog<T>(work: (client: PoolClient) => Promise<T>, conflict?: string): Promise<T> {
+    try {
+      return await this.transaction(async (client) => {
+        await client.query(catalogLock);
+        return work(client);
+      });
+    } catch (error) {
+      if (conflict && (error as { code?: string }).code === '23505') throw new ConflictException(conflict);
+      throw error;
+    }
+  }
+
   async initialize() {
     const [bundled, addressData] = await Promise.all([
       this.readJson('data/catalog.json'), this.readJson('data/addresses.json')
@@ -102,7 +145,7 @@ export class Database implements OnModuleDestroy {
     for (const { address, latitude, longitude, precision = 'address' } of addresses) {
       this.addresses.set(addressKey(address), { latitude, longitude, precision });
     }
-    this.addressVersion = createHash('sha256').update(JSON.stringify(addresses)).digest('hex');
+    this.addressVersion = createHash('sha256').update('p38-address-v2:').update(JSON.stringify(addresses)).digest('hex');
     this.localities = [...this.addresses].filter(([, location]) => location.precision === 'locality')
       .map(([key]) => key).sort((a, b) => b.length - a.length);
     await this.transaction(async (client) => {
@@ -113,20 +156,19 @@ export class Database implements OnModuleDestroy {
         await client.query(migration);
         await client.query('INSERT INTO p38_migrations(version) VALUES (1)');
       }
+      const adminApplied = await client.query('SELECT 1 FROM p38_migrations WHERE version=2');
+      if (!adminApplied.rowCount) {
+        await client.query(adminMigration);
+        const schools = await client.query<Pick<School, 'id' | 'address'>>('SELECT id, address FROM p38_schools');
+        await client.query(`
+          UPDATE p38_schools s SET address_key=a.key
+          FROM jsonb_to_recordset($1::jsonb) AS a(id text, key text) WHERE s.id=a.id
+        `, [JSON.stringify(schools.rows.map(({ id, address }) => ({ id, key: addressKey(address) })))]);
+        await client.query('INSERT INTO p38_migrations(version) VALUES (2)');
+      }
       const seeded = await client.query("SELECT 1 FROM p38_imports WHERE origin='bundled' LIMIT 1");
       if (!seeded.rowCount) await this.writeCatalog(client, catalog.data, null);
     });
-    this.indexSchools((await this.catalog()).schools);
-  }
-
-  private indexSchools(schools: Catalog['schools']) {
-    for (const school of schools) {
-      if (school.latitude !== null && school.longitude !== null && school.address) {
-        this.addresses.set(addressKey(school.address), {
-          latitude: school.latitude, longitude: school.longitude, precision: 'address'
-        });
-      }
-    }
   }
 
   private async readJson(path: string): Promise<unknown> {
@@ -135,21 +177,20 @@ export class Database implements OnModuleDestroy {
 
   private async writeCatalog(client: PoolClient, catalog: Catalog, actor: string | null) {
     await client.query(`
-      INSERT INTO p38_schools(id, name, address, latitude, longitude)
-      SELECT id, name, address, latitude, longitude
-      FROM jsonb_to_recordset($1::jsonb) AS a(id text, name text, address text, latitude float8, longitude float8)
+      INSERT INTO p38_admission_years(year) SELECT unnest($1::integer[]) ON CONFLICT DO NOTHING
+    `, [catalog.years]);
+    await client.query(`
+      INSERT INTO p38_schools(id, name, address, latitude, longitude, address_key)
+      SELECT id, name, address, latitude, longitude, key
+      FROM jsonb_to_recordset($1::jsonb) AS a(id text, name text, address text, latitude float8, longitude float8, key text)
       ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, address=EXCLUDED.address,
-        latitude=EXCLUDED.latitude, longitude=EXCLUDED.longitude
-    `, [JSON.stringify(catalog.schools)]);
+        latitude=EXCLUDED.latitude, longitude=EXCLUDED.longitude, address_key=EXCLUDED.address_key
+      WHERE NOT p38_schools.manually_edited
+    `, [JSON.stringify(catalog.schools.map(school => ({ ...school, key: addressKey(school.address) })))]);
     await client.query(`
       INSERT INTO p38_offerings(year, code, school_id, profile, name, language, bilingual,
         track, attendance, dual, seats, occupied, cutoff)
-      SELECT year, code, "schoolId", profile, name, language, bilingual,
-        track, attendance, dual, seats, occupied, cutoff::numeric
-      FROM jsonb_to_recordset($1::jsonb) AS a(
-        year integer, code text, "schoolId" text, profile text, name text, language text, bilingual text,
-        track text, attendance text, dual boolean, seats integer, occupied integer, cutoff text
-      )
+      ${offeringInput}
       ON CONFLICT (year, code) DO UPDATE SET school_id=EXCLUDED.school_id, profile=EXCLUDED.profile,
         name=EXCLUDED.name, language=EXCLUDED.language, bilingual=EXCLUDED.bilingual, track=EXCLUDED.track,
         attendance=EXCLUDED.attendance, dual=EXCLUDED.dual, seats=EXCLUDED.seats,
@@ -157,9 +198,9 @@ export class Database implements OnModuleDestroy {
     `, [JSON.stringify(catalog.offerings)]);
     await client.query(`
       INSERT INTO p38_mappings(year, code, series_id, comparable)
-      SELECT year, code, "seriesId", comparable
+      SELECT a.year, a.code, a."seriesId", a.comparable
       FROM jsonb_to_recordset($1::jsonb) AS a(year integer, code text, "seriesId" text, comparable boolean)
-      ON CONFLICT (year, code) DO NOTHING
+      WHERE NOT EXISTS (SELECT 1 FROM p38_mappings m WHERE m.year=a.year AND m.code=a.code)
     `, [JSON.stringify(catalog.offerings)]);
     await client.query(`
       INSERT INTO p38_imports(actor, origin, years, sources, warnings, records)
@@ -168,33 +209,45 @@ export class Database implements OnModuleDestroy {
       JSON.stringify(catalog.warnings), catalog.offerings.length]);
   }
 
-  async catalog(): Promise<Catalog> {
+  async catalog(admin = false): Promise<Catalog> {
     const result = await this.query<{ catalog: Catalog }>(`
       SELECT jsonb_build_object(
-        'schools', COALESCE((SELECT jsonb_agg(s ORDER BY name) FROM p38_schools s), '[]'::jsonb),
+        'schools', COALESCE((SELECT jsonb_agg(s ORDER BY name) FROM (
+          SELECT id, name, address, latitude, longitude FROM p38_schools
+        ) s), '[]'::jsonb),
         'offerings', COALESCE((SELECT jsonb_agg(o ORDER BY year DESC, name, code) FROM (
           SELECT year, code, school_id AS "schoolId", series_id AS "seriesId", profile, name,
             language, bilingual, track, attendance, dual, seats, occupied, cutoff::text, comparable
             FROM p38_offerings JOIN p38_mappings USING(year, code)
         ) o), '[]'::jsonb),
-        'years', COALESCE((SELECT jsonb_agg(year ORDER BY year) FROM (SELECT DISTINCT year FROM p38_offerings) y), '[]'::jsonb),
+        'years', COALESCE((SELECT jsonb_agg(y.year ORDER BY y.year) FROM p38_admission_years y
+          WHERE $1::boolean OR EXISTS (SELECT 1 FROM p38_offerings o WHERE o.year=y.year)), '[]'::jsonb),
         'sources', COALESCE((SELECT jsonb_agg(DISTINCT source) FROM p38_imports, jsonb_array_elements(sources) source), '[]'::jsonb),
         'warnings', '[]'::jsonb
       ) AS catalog
-    `);
+    `, [admin]);
     return result.rows[0].catalog;
   }
 
   async geocode(address: string): Promise<GeocodedLocation | null> {
     const normalized = addressKey(address);
     if (!normalized) return null;
-    const key = createHash('sha256').update(this.addressVersion + normalized).digest('hex');
-    const cached = await this.query<GeocodedLocation>('SELECT latitude, longitude, precision FROM p38_address_cache WHERE key=$1', [key]);
-    if (cached.rows[0]) return cached.rows[0];
     const city = this.localities.find((locality) =>
       normalized.endsWith(' ' + locality) || normalized.startsWith(locality + ' ')
     );
-    const location = this.addresses.get(normalized) ?? (city ? this.locationWithin(normalized, city) : null);
+    const reordered = city && !this.addresses.has(normalized) && normalized.startsWith(city + ' ')
+      ? normalized.slice(city.length + 1) + ' ' + city : normalized;
+    const school = await this.query<{ latitude: number; longitude: number }>(`
+      SELECT latitude, longitude FROM p38_schools
+      WHERE address_key IN ($1,$2) AND latitude IS NOT NULL AND longitude IS NOT NULL
+      ORDER BY (address_key=$1) DESC, name, id LIMIT 1
+    `, [normalized, reordered]);
+    const exactSchool = school.rows[0];
+    const key = createHash('sha256').update(JSON.stringify([this.addressVersion, normalized, exactSchool])).digest('hex');
+    const cached = await this.query<GeocodedLocation>('SELECT latitude, longitude, precision FROM p38_address_cache WHERE key=$1', [key]);
+    if (cached.rows[0]) return cached.rows[0];
+    const location: GeocodedLocation | null = exactSchool ? { ...exactSchool, precision: 'address' } :
+      this.addresses.get(normalized) ?? (city ? this.locationWithin(normalized, city) : null);
     if (!location) return null;
     await this.query('INSERT INTO p38_address_cache VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING',
       [key, location.latitude, location.longitude, location.precision]);
@@ -209,51 +262,108 @@ export class Database implements OnModuleDestroy {
       ?? this.addresses.get(city) ?? null;
   }
 
+  async addAdmissionYear(year: number) {
+    await this.editCatalog(client => client.query('INSERT INTO p38_admission_years(year) VALUES ($1)', [year]),
+      'Anul există deja în catalog.');
+    return { year };
+  }
+
+  async saveSchool(school: z.infer<typeof schoolEditSchema>, id?: string): Promise<School> {
+    const values = [id ?? randomUUID(), school.name, school.address, school.latitude, school.longitude, addressKey(school.address)];
+    return this.editCatalog(async (client) => {
+      const statement = id === undefined ? `
+        INSERT INTO p38_schools(id, name, address, latitude, longitude, address_key, manually_edited)
+        VALUES ($1,$2,$3,$4,$5,$6,true)
+      ` : `
+        UPDATE p38_schools SET name=$2, address=$3, latitude=$4, longitude=$5, address_key=$6, manually_edited=true
+        WHERE id=$1
+      `;
+      const result = await client.query<School>(statement + ' RETURNING id, name, address, latitude, longitude', values);
+      if (!result.rows[0]) throw new NotFoundException('Liceul nu există.');
+      return result.rows[0];
+    });
+  }
+
+  async addOffering(offering: z.infer<typeof offeringCreateSchema>) {
+    const { year, code, schoolId, name, language, seriesId, comparable } = offering;
+    await this.editCatalog(async (client) => {
+      const inserted = await client.query(`
+        INSERT INTO p38_offerings(year, code, school_id, profile, name, language, bilingual, track, attendance, dual)
+        SELECT $1,$2,$3,'',$4,$5,'','','',false
+        WHERE EXISTS (SELECT 1 FROM p38_admission_years WHERE year=$1)
+          AND EXISTS (SELECT 1 FROM p38_schools WHERE id=$3)
+      `, [year, code, schoolId, name, language]);
+      if (!inserted.rowCount) throw new NotFoundException('Anul sau liceul nu există.');
+      await client.query('INSERT INTO p38_mappings(year, code, series_id, comparable) VALUES ($1,$2,$3,$4)',
+        [year, code, seriesId, comparable]);
+    }, 'Codul sau seria comparabilă există deja pentru anul ales.');
+    return { year, code };
+  }
+
+  async updateResults(year: number, code: string, results: z.infer<typeof offeringResultsSchema>) {
+    await this.editCatalog(async (client) => {
+      const result = await client.query('UPDATE p38_offerings SET cutoff=$3::numeric, seats=$4 WHERE year=$1 AND code=$2',
+        [year, code, results.cutoff, results.seats]);
+      if (!result.rowCount) throw new NotFoundException('Specializare inexistentă pentru anul ales.');
+    });
+    return { updated: true };
+  }
+
+  async updateOffering(year: number, code: string, details: z.infer<typeof offeringDetailsSchema>, actor: string) {
+    await this.editCatalog(async (client) => {
+      await this.writeMapping(client, year, code, details.seriesId, details.comparable, actor);
+      await client.query('UPDATE p38_offerings SET name=$3, language=$4 WHERE year=$1 AND code=$2',
+        [year, code, details.name, details.language]);
+    }, mappingConflict);
+    return { updated: true };
+  }
+
+  async previewImport(input: unknown) {
+    const data = parseCatalog(input);
+    const result = await this.query<{ added: number; updated: number; unchanged: number }>(`
+      WITH incoming AS (${offeringInput}), comparison AS (
+        SELECT o.year IS NULL AS added,
+          ROW(i.school_id, i.profile, i.name, i.language, i.bilingual, i.track, i.attendance,
+              i.dual, i.seats, i.occupied, i.cutoff) IS DISTINCT FROM
+          ROW(o.school_id, o.profile, o.name, o.language, o.bilingual, o.track, o.attendance,
+              o.dual, o.seats, o.occupied, o.cutoff) AS changed
+        FROM incoming i LEFT JOIN p38_offerings o USING (year, code)
+      )
+      SELECT count(*) FILTER (WHERE added)::integer AS added,
+        count(*) FILTER (WHERE NOT added AND changed)::integer AS updated,
+        count(*) FILTER (WHERE NOT added AND NOT changed)::integer AS unchanged
+      FROM comparison
+    `, [JSON.stringify(data.offerings)]);
+    return { ...result.rows[0], records: data.offerings.length, warnings: data.warnings };
+  }
+
   async importCatalog(input: unknown, actor: string) {
-    const parsed = catalogSchema.safeParse(input);
-    if (!parsed.success) throw new BadRequestException(parsed.error.issues.slice(0, 20).map(
-      (issue) => `${issue.path.join('.')}: ${issue.message}`
-    ));
-    try {
-      await this.transaction(async (client) => {
-        await client.query(catalogLock);
-        await this.writeCatalog(client, parsed.data, actor);
-        await client.query('DELETE FROM p38_address_cache');
-      });
-      this.indexSchools(parsed.data.schools);
-    } catch (error) {
-      if ((error as { code?: string }).code === '23505') {
-        throw new ConflictException('Importul are mapări care intră în conflict cu istoricul existent.');
-      }
-      throw error;
-    }
-    return { records: parsed.data.offerings.length, warnings: parsed.data.warnings };
+    const catalog = parseCatalog(input);
+    await this.editCatalog(async (client) => {
+      await this.writeCatalog(client, catalog, actor);
+      await client.query('DELETE FROM p38_address_cache');
+    }, 'Importul are mapări care intră în conflict cu istoricul existent.');
+    return { records: catalog.offerings.length, warnings: catalog.warnings };
   }
 
   async updateMapping(year: number, code: string, seriesId: string, comparable: boolean, actor: string) {
-    try {
-      await this.transaction(async (client) => {
-        await client.query(catalogLock);
-        const existing = await client.query<{ series_id: string; comparable: boolean }>(
-          'SELECT series_id, comparable FROM p38_mappings WHERE year=$1 AND code=$2', [year, code]
-        );
-        const current = existing.rows[0];
-        if (!current) throw new NotFoundException('Specializare inexistentă pentru anul ales.');
-        if (current.series_id === seriesId && current.comparable === comparable) return;
-        await client.query('UPDATE p38_mappings SET series_id=$3, comparable=$4 WHERE year=$1 AND code=$2',
-          [year, code, seriesId, comparable]);
-        await client.query(`
-          INSERT INTO p38_mapping_history(actor, year, code, previous_series, previous_comparable,
-            next_series, next_comparable) VALUES ($1,$2,$3,$4,$5,$6,$7)
-        `, [actor, year, code, current.series_id, current.comparable, seriesId, comparable]);
-      });
-    } catch (error) {
-      if ((error as { code?: string }).code === '23505') {
-        throw new ConflictException('Există deja o specializare comparabilă în seria și anul alese.');
-      }
-      throw error;
-    }
+    await this.editCatalog(client => this.writeMapping(client, year, code, seriesId, comparable, actor), mappingConflict);
     return { updated: true };
+  }
+
+  private async writeMapping(client: PoolClient, year: number, code: string, seriesId: string, comparable: boolean, actor: string) {
+    const existing = await client.query<{ series_id: string; comparable: boolean }>(
+      'SELECT series_id, comparable FROM p38_mappings WHERE year=$1 AND code=$2', [year, code]
+    );
+    const current = existing.rows[0];
+    if (!current) throw new NotFoundException('Specializare inexistentă pentru anul ales.');
+    if (current.series_id === seriesId && current.comparable === comparable) return;
+    await client.query('UPDATE p38_mappings SET series_id=$3, comparable=$4 WHERE year=$1 AND code=$2',
+      [year, code, seriesId, comparable]);
+    await client.query(`
+      INSERT INTO p38_mapping_history(actor, year, code, previous_series, previous_comparable,
+        next_series, next_comparable) VALUES ($1,$2,$3,$4,$5,$6,$7)
+    `, [actor, year, code, current.series_id, current.comparable, seriesId, comparable]);
   }
 
   async adminHistory() {

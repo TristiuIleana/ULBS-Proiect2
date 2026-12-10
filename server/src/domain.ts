@@ -15,8 +15,10 @@ export const schoolSchema = z.object({
   longitude: z.number().min(-180).max(180).nullable()
 });
 
+export const admissionYearSchema = z.number().int().min(2000).max(2100);
+
 export const offeringSchema = z.object({
-  year: z.number().int().min(2000).max(2100),
+  year: admissionYearSchema,
   code: z.string().min(1).max(80),
   schoolId: z.string().min(1).max(200),
   seriesId: z.string().min(1).max(250),
@@ -31,6 +33,28 @@ export const offeringSchema = z.object({
   occupied: z.number().int().min(0).max(10_000).nullable().default(null),
   cutoff: gradeSchema.nullable(),
   comparable: z.boolean()
+});
+
+export const schoolEditSchema = schoolSchema.omit({ id: true }).extend({
+  name: z.string().trim().min(1).max(250),
+  address: z.string().trim().min(1).max(400)
+}).refine(({ latitude, longitude }) => (latitude === null) === (longitude === null), {
+  path: ['longitude'], message: 'Completează ambele coordonate sau lasă ambele câmpuri goale.'
+});
+
+export const offeringResultsSchema = offeringSchema.pick({ cutoff: true, seats: true });
+
+export const offeringDetailsSchema = offeringSchema.pick({ name: true, language: true, seriesId: true, comparable: true })
+  .extend({
+    name: z.string().trim().min(1).max(500),
+    language: z.string().trim().min(1).max(250),
+    seriesId: z.string().trim().min(1).max(250)
+  });
+
+export const offeringCreateSchema = offeringDetailsSchema.extend({
+  year: admissionYearSchema,
+  code: z.string().trim().min(1).max(80),
+  schoolId: offeringSchema.shape.schoolId
 });
 
 export const catalogSchema = z.object({

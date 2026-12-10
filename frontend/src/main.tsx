@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AdminScreen } from './Admin';
+import { AdminLogin, AdminScreen, adminPaths } from './Admin';
 import { api, errorMessage, gradeLabel, initialDraft } from './api';
 import type { Account, Catalog, Draft } from './api';
 import { CatalogScreen, SchoolScreen } from './Catalog';
@@ -29,7 +29,11 @@ function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [user, updateUser] = useState<Account | null>(null);
   const [draft, setDraft] = useState<Draft>(initialDraft);
+  const [logoutIssue, setLogoutIssue] = useState('');
+  const [leaving, setLeaving] = useState(false);
   const main = useRef<HTMLElement>(null);
+  const adminPanel = path === adminPaths.averages || path === adminPaths.schools;
+  const adminRoute = adminPanel || path === adminPaths.login;
 
   const setUser = useCallback((account: Account | null, restoreDraft = true) => {
     updateUser(account);
@@ -61,13 +65,36 @@ function App() {
   }, [attempt, setUser]);
 
   const refreshCatalog = useCallback(async () => { setCatalog(await api<Catalog>('/catalog')); }, []);
-  const navigate = useCallback((destination: string) => {
+  const navigate = useCallback((destination: string, replace = false) => {
     if (window.location.pathname === destination) return;
-    history.pushState(null, '', destination);
+    if (replace) history.replaceState(null, '', destination);
+    else history.pushState(null, '', destination);
     setPath(destination);
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
   }, []);
+
+  const adminSessionLost = useCallback(() => {
+    setUser(null);
+    navigate(adminPaths.login, true);
+  }, [setUser, navigate]);
+
+  useEffect(() => {
+    if (loading) return;
+    if (adminPanel && user?.role !== 'admin') navigate(adminPaths.login, true);
+    if (path === adminPaths.login && user?.role === 'admin') navigate(adminPaths.averages, true);
+  }, [adminPanel, loading, navigate, path, user]);
+
+  async function adminLogout() {
+    setLogoutIssue('');
+    setLeaving(true);
+    try {
+      await api('/logout', 'POST');
+      adminSessionLost();
+    } catch (error) {
+      setLogoutIssue(errorMessage(error));
+    } finally { setLeaving(false); }
+  }
 
   useEffect(() => {
     function onPopState() { setPath(window.location.pathname); }
@@ -92,6 +119,12 @@ function App() {
 
   function screen() {
     if (loading) return <Status>Se încarcă aplicația…</Status>;
+    if (path === adminPaths.login && user?.role !== 'admin') {
+      return <AdminLogin onLogin={account => {
+        setUser(account, false);
+        navigate(adminPaths.averages, true);
+      }} />;
+    }
     if (!catalog || issue) return <section className="panel stack">
       <h1>Aplicația nu este disponibilă</h1><Status error>{issue}</Status>
       <div><button className="primary" onClick={() => setAttempt(value => value + 1)}>Încearcă din nou</button></div>
@@ -103,13 +136,18 @@ function App() {
     if (path === '/simulator') return <Simulator catalog={catalog} draft={draft} setDraft={setDraft} user={user} />;
     if (path === '/ghid') return <GuideScreen />;
     if (path === '/cont') return <AccountScreen user={user} setUser={setUser} draft={draft} setDraft={setDraft} />;
-    if (path === '/administrare') return user?.role === 'admin'
-      ? <AdminScreen catalog={catalog} refreshCatalog={refreshCatalog} />
-      : <Intro title="Administrare"><a href="/cont">Intră într-un cont cu acces de administrator.</a></Intro>;
+    if (adminRoute) return adminPanel && user?.role === 'admin'
+      ? <AdminScreen key={path} view={path === adminPaths.schools ? 'schools' : 'averages'}
+        refreshCatalog={refreshCatalog} onSessionLost={adminSessionLost} />
+      : <Status>Se deschide zona de administrare…</Status>;
     return <Intro title="Pagina nu a fost găsită"><a href="/">Înapoi la catalog</a></Intro>;
   }
 
-  const menu = user?.role === 'admin' ? [...links, { path: '/administrare', label: 'Administrare' }] : links;
+  const adminMenu = adminPanel && user?.role === 'admin';
+  const menu = adminMenu ? [
+    { path: adminPaths.averages, label: 'Medii și locuri' },
+    { path: adminPaths.schools, label: 'Licee' }
+  ] : [...links, { path: user?.role === 'admin' ? adminPaths.averages : adminPaths.login, label: 'Admin' }];
   return <div onClick={internalLink}>
     <a className="skip-link" href="#continut">Sari la conținut</a>
     <header className="top"><div className="wrap">
@@ -118,10 +156,12 @@ function App() {
       <nav aria-label="Navigare principală">{menu.map(item => {
         const active = path === item.path || item.path === '/' && (path === '/explorare' || path.startsWith('/liceu/'));
         return <a key={item.path} href={item.path} aria-current={active ? 'page' : undefined}>{item.label}</a>;
-      })}</nav>
+      })}{adminMenu && <button className="admin-nav-action" disabled={leaving} onClick={adminLogout}>Ieșire</button>}</nav>
     </div></header>
     <main id="continut" className="wrap" ref={main} tabIndex={-1}>
-      {catalog && <p className="prototype">Repartizarea computerizată · {catalog.years.join(', ')}</p>}
+      {adminRoute ? <p className={path === adminPaths.login ? 'prototype admin-login' : 'prototype'}>Administrare</p>
+        : catalog && <p className="prototype">Repartizarea computerizată · {catalog.years.join(', ')}</p>}
+      {adminMenu && <Status error>{logoutIssue}</Status>}
       {screen()}
     </main>
     <footer><div className="wrap small">Surse oficiale pentru Sibiu: <a href="https://admitere.edu.ro/Default.aspx">Ministerul Educației</a>

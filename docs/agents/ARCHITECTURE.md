@@ -11,9 +11,9 @@
 
 ## Date
 
-La pornire, serverul aplică migrarea și încarcă o singură dată catalogul inițial. Scrierile de import și mapare rulează în tranzacții serializate printr-un lock PostgreSQL. Un import ulterior actualizează datele aceleiași oferte fără a pierde o mapare corectată de administrator. Oferta se identifică prin an și cod, iar seria comparabilă se păstrează în tabela de mapări.
+La pornire, serverul aplică migrările și încarcă o singură dată catalogul inițial. Scrierile Admin în catalog rulează în tranzacții serializate printr-un lock PostgreSQL. Oferta se identifică prin an și cod, iar seria comparabilă se păstrează în tabela de mapări. Importul actualizează ofertele și păstrează mapările existente și înregistrările de liceu editate manual. Un an înregistrat fără oferte apare în Admin și devine vizibil în catalog și simulator odată cu prima ofertă.
 
-API-ul transmite mediile ca șiruri zecimale. PostgreSQL stochează mediile în coloane `numeric`, iar simulatorul compară valori cu `decimal.js`. Profilul are acces printr-o sesiune cu expirare și cookie HTTP-only. Geocodarea rulează în aplicație printr-un index local, iar distanța afișată este în linie dreaptă.
+API-ul transmite mediile ca șiruri zecimale. PostgreSQL stochează mediile în coloane `numeric`, iar simulatorul compară valori cu `decimal.js`. Profilul și Admin folosesc sesiuni cu expirare și cookie HTTP-only. Rutele Admin verifică rolul în baza de date. Geocodarea caută adresele exacte ale liceelor în PostgreSQL înainte de a folosi indexul local. Cheia de cache include coordonatele liceului găsit, iar distanța se calculează în linie dreaptă.
 
 ## Rulare și deploy
 

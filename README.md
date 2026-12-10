@@ -11,6 +11,8 @@ bash scripts/smoke.sh http://localhost:17173
 
 Imaginea servește interfața și API-ul pe portul `8000`. În producție, serviciul `app` primește `DATABASE_URL` de la configurația Compose. Rolul PostgreSQL trebuie să poată aplica migrarea în schema aplicației la prima pornire. Pentru inițializarea unui administrator nou se pot injecta `P38_ADMIN_EMAIL` și `P38_ADMIN_PASSWORD` prin configurația privată a serviciului. Conturile publice au rolul de utilizator.
 
+Autentificarea Admin este la `/administrare/autentificare`. În `/administrare` poți edita pragurile și locurile, înregistra un an și verifica un catalog JSON înainte de import. În `/administrare/licee` poți edita liceele, coordonatele și specializările, inclusiv mapările istorice.
+
 Testele pornesc aplicația cu o schemă temporară în baza indicată de `DATABASE_URL`. Folosește o bază locală sau serviciul PostgreSQL din CI.
 
 ```bash

@@ -25,7 +25,7 @@ function text(textContent: string) {
 }
 
 export function SchoolMap({ schools, location, navigate }: {
-  schools: School[]; location: Geocode['location']; navigate: (path: string) => void
+  schools: School[]; location: Geocode['location']; navigate?: (path: string) => void
 }) {
   const container = useRef<HTMLDivElement>(null);
   const [basemapError, setBasemapError] = useState(false);
@@ -35,18 +35,21 @@ export function SchoolMap({ schools, location, navigate }: {
     const controller = new AbortController();
     const map = L.map(container.current, {
       scrollWheelZoom: false, minZoom: 8, maxZoom: 15,
-      maxBounds: [[45.32, 23.33], [46.37, 25.15]]
+      zoomAnimation: Boolean(navigate),
+      maxBounds: navigate ? [[45.32, 23.33], [46.37, 25.15]] : undefined
     }).setView([45.92, 24.28], 9);
     const points: L.LatLngTuple[] = [];
     for (const school of schools) {
       if (school.latitude === null || school.longitude === null) continue;
       const position: L.LatLngTuple = [school.latitude, school.longitude];
       points.push(position);
-      const openSchool = () => navigate('/liceu/' + encodeURIComponent(school.id));
       const marker = L.marker(position, {
-        title: school.name, riseOnHover: true,
+        title: school.name, riseOnHover: true, keyboard: Boolean(navigate),
         icon: L.divIcon({ className: 'school-pin', iconSize: [12, 12] })
-      }).bindTooltip(text(school.name)).on('click', openSchool).addTo(map);
+      }).bindTooltip(text(school.name)).addTo(map);
+      if (!navigate) continue;
+      const openSchool = () => navigate('/liceu/' + encodeURIComponent(school.id));
+      marker.on('click', openSchool);
       const element = marker.getElement();
       element?.setAttribute('aria-label', school.name);
       element?.addEventListener('keydown', (event) => {
@@ -64,7 +67,7 @@ export function SchoolMap({ schools, location, navigate }: {
         interactive: false
       }).addTo(map);
     }
-    if (points.length) map.fitBounds(points, { padding: [24, 24], maxZoom: 13 });
+    if (points.length) map.fitBounds(points, { padding: [24, 24], maxZoom: 13, animate: false });
     L.control.scale({ imperial: false }).addTo(map);
 
     async function addBasemap() {

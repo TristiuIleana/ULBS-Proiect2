@@ -76,6 +76,18 @@ if ! grep -Eq '<div[^>]*id="root"' "$response_file"; then
 fi
 printf 'OK /simulator\n'
 
+for admin_path in /administrare/autentificare /administrare /administrare/licee; do
+  expect_status "$admin_path" 200
+  if ! grep -Eq '<div[^>]*id="root"' "$response_file"; then
+    printf 'GET %s%s did not return the application HTML\n' "$base_url" "$admin_path" >&2
+    exit 1
+  fi
+  printf 'OK %s\n' "$admin_path"
+done
+
+expect_status /api/admin/catalog 401
+printf 'OK /api/admin/catalog requires authentication\n'
+
 expect_status /api/catalog 200
 check_json /api/catalog
 printf 'OK /api/catalog\n'

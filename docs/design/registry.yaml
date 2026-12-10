@@ -19,7 +19,8 @@ screens:
       - /cont
       - /administrare
   - id: DS-P38-preview
-    status: pending-review
+    status: confirmed
+    confirmed: "2026-12-10"
     mock: mocks/preview-grid.html
     tokens: DESIGN.md
     screens:
@@ -51,11 +52,20 @@ screens:
         mock: mocks/P38-adm-login.html
         desktop: screens/DS-P38-preview-login.desktop.light.png
         mobile: screens/DS-P38-preview-login.mobil.light.png
+        route: /administrare/autentificare
+        app_desktop: screens/DS-P38-app-admin-login.desktop.light.png
+        app_mobile: screens/DS-P38-app-admin-login.mobil.light.png
       medii:
         mock: mocks/P38-adm-averages.html
         desktop: screens/DS-P38-preview-medii.desktop.light.png
         mobile: screens/DS-P38-preview-medii.mobil.light.png
+        route: /administrare
+        app_desktop: screens/DS-P38-app-admin-medii.desktop.light.png
+        app_mobile: screens/DS-P38-app-admin-medii.mobil.light.png
       licee:
         mock: mocks/P38-adm-schools.html
         desktop: screens/DS-P38-preview-licee.desktop.light.png
         mobile: screens/DS-P38-preview-licee.mobil.light.png
+        route: /administrare/licee
+        app_desktop: screens/DS-P38-app-admin-licee.desktop.light.png
+        app_mobile: screens/DS-P38-app-admin-licee.mobil.light.png
