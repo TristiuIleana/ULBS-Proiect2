@@ -12,6 +12,7 @@
 - D-020 · Runtime, geocodare și estimări pentru P38
 - D-021 · Ordinea opțiunilor și verificarea codurilor P38
 - D-022 · Comparabilitatea și limitele estimării P38
+- D-023 · Limitarea autentificării și verificarea gazdei de deploy P38
 - D-003 · Visual identity and design tokens
 - D-004 · Salon schedule, split interleaving, waitlist locking and Mailpit
 - D-018 · Prag configurabil pentru modificarea rezervărilor
@@ -85,6 +86,17 @@
 - **Why:** Locurile și specializările se pot schimba între ani. Datele istorice oferă context pentru decizie, iar admiterea depinde de oferta și opțiunile candidaților din anul curent.
 - **Evidence:** Interviul scris din 2026-12-09. [Istoricul mediilor, întrebarea 4](../../INTERVIEW.md#intrebarea-4) · [Schimbarea ofertei, întrebarea 5](../../INTERVIEW.md#intrebarea-5) · [Marja, întrebarea 6](../../INTERVIEW.md#intrebarea-6) · [Transparența simulatorului, întrebarea 12](../../INTERVIEW.md#intrebarea-12)
 - **Source:** interviu cu un diriginte și confirmarea utilizatorului din 2026-12-10 · confidence high
+
+---
+
+## D-023 · Limitarea autentificării și verificarea gazdei de deploy P38
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Confirmed:** 2026-12-10
+- **Rule:** Loginurile public și Admin împart o limită de maximum 10 încercări per IP într-o fereastră de 15 minute de la prima încercare. Cererile care depășesc limita primesc HTTP 429 și antetul `Retry-After`. Workflow-ul de deploy verifică strict cheia gazdei SSH și o acceptă numai dacă este cunoscută în prealabil printr-un canal de încredere și configurată în `SSH_KNOWN_HOSTS`.
+- **Why:** Reduce încercările repetate de autentificare și protejează conexiunea de deploy împotriva unei gazde SSH neconfirmate.
+- **Evidence:** Planul de remediere și propunerea de decizie aprobate explicit de utilizator.
+- **Source:** user · confidence high
 
 ---
 

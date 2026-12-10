@@ -22,6 +22,12 @@ npm test
 python3 docs/agents/tools/ledger-lint.py
 ```
 
+## Deploy cu verificarea gazdei SSH
+
+Configurează secretul GitHub Actions `SSH_KNOWN_HOSTS` cu intrarea OpenSSH `known_hosts` pentru numele exact din `SSH_HOST`. Confirmă cheia publică a gazdei prin consola de administrare a serverului sau printr-un alt canal de încredere înainte de a o configura. La schimbarea cheii, actualizează secretul după aceeași verificare.
+
+Workflow-ul [Publish and deploy](.github/workflows/deploy.yml) oprește publicarea imaginii dacă intrarea lipsește sau este nevalidă. SSH folosește verificare strictă și întrerupe conexiunea dacă serverul prezintă altă cheie. După configurarea secretului, pornește din nou workflow-ul pentru `main`.
+
 ## Documentație
 
 | Fișier | Conținut |

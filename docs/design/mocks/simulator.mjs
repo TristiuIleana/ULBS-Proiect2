@@ -69,12 +69,14 @@ function renderSimulator() {
     const comparisons = chosen.map(id => byId[id].uncertain || byId[id].grades[index] === null ? null : activeScore - byId[id].grades[index]);
     const first = comparisons.findIndex(value => value !== null && value >= 0);
     const known = comparisons.some(value => value !== null);
-    if (known && !comparisons.some(value => value !== null && value > 0)) risky = true;
+    const rowRisk = known && !comparisons.some(value => value !== null && value > 0);
+    if (rowRisk) risky = true;
     const label = first === -1 ? (known ? 'Nicio opțiune peste prag' : 'Date comparabile insuficiente') :
       comparisons[first] === 0 ? `Poziția ${first + 1} · egalitate la prag` : `Poziția ${first + 1} · ${schools[byId[chosen[first]].school].short}`;
     const status = first >= 0 ? marginBadge(comparisons[first]) :
       known ? '<span class="badge below">Sub prag</span>' : '<span class="badge uncertain">Incert</span>';
-    return `<tr><td>${year}</td><td>${label}<br>${status}</td></tr>`;
+    const warning = rowRisk ? ' <span class="badge uncertain">Listă riscantă</span>' : '';
+    return `<tr><td>${year}</td><td>${label}<br>${status}${warning}</td></tr>`;
   }).join('') : '<tr><td colspan="2">Adaugă o opțiune pentru a vedea estimările.</td></tr>';
   get('risk').textContent = risky ? 'Listă riscantă: în cel puțin un an, media nu depășește niciun prag comparabil.' : '';
 }

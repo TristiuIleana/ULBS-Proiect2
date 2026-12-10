@@ -40,6 +40,8 @@ screens:
         mock: mocks/P38-pub-simulator.html
         desktop: screens/DS-P38-preview-simulator.desktop.light.png
         mobile: screens/DS-P38-preview-simulator.mobil.light.png
+        app_desktop: screens/DS-P38-app-simulator.desktop.light.png
+        app_mobile_dark: screens/DS-P38-app-simulator.mobil.dark.png
       ghid:
         mock: mocks/P38-pub-guide.html
         desktop: screens/DS-P38-preview-ghid.desktop.light.png

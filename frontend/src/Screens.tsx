@@ -105,6 +105,7 @@ export function Simulator({ catalog, draft, setDraft, user }: {
                   {row.margin !== null ? <Margin value={row.margin} /> :
                     <span className={`badge ${row.status === 'below' ? 'below' : 'uncertain'}`}>
                       {row.status === 'below' ? 'Sub prag' : 'Incert'}</span>}
+                  {row.risky && <> <span className="badge uncertain">Listă riscantă</span></>}
                   {row.earlierUnknown && <p className="muted small">Istoric incomplet pentru alte opțiuni.</p>}
                 </td></tr>;
               })}</tbody>

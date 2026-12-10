@@ -1,8 +1,9 @@
-import { ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { Request, Response } from 'express';
 import { Database } from './database';
+import { LoginLimit } from './login-limit';
 
 const derive = promisify(scrypt);
 const cookieName = 'p38_session';
@@ -44,6 +45,8 @@ function sessionToken(request: Request) {
 
 @Injectable()
 export class Accounts {
+  private readonly loginLimit = new LoginLimit();
+
   constructor(private readonly db: Database) {}
 
   async register(email: string, password: string) {
@@ -65,6 +68,14 @@ export class Accounts {
     }
     return { id: account.id, email: account.email, role: account.role, grade: account.grade,
       address: account.address, options: account.options };
+  }
+
+  limitLogin(request: Request, response: Response) {
+    const retryAfter = this.loginLimit.retryAfter(request.ip ?? request.socket.remoteAddress ?? '');
+    if (retryAfter === 0) return;
+    response.setHeader('Retry-After', String(retryAfter));
+    throw new HttpException('Prea multe încercări de autentificare. Încearcă din nou mai târziu.',
+      HttpStatus.TOO_MANY_REQUESTS);
   }
 
   async current(request: Request): Promise<Account | null> {

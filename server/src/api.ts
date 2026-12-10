@@ -117,6 +117,7 @@ export class ApiController {
   @Post('login')
   @HttpCode(200)
   async login(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    this.accounts.limitLogin(request, response);
     const { email, password } = validate(loginSchema, body);
     const user = await this.accounts.authenticate(email, password);
     await this.accounts.startSession(request, response, user.id);
@@ -146,6 +147,7 @@ export class ApiController {
   @Post('admin/login')
   @HttpCode(200)
   async adminLogin(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    this.accounts.limitLogin(request, response);
     const { email, password } = validate(loginSchema, body);
     const user = await this.accounts.authenticate(email, password);
     if (user.role !== 'admin') throw new UnauthorizedException('E-mail sau parolă incorectă.');

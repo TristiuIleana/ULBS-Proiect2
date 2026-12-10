@@ -164,7 +164,7 @@ function App() {
       {adminMenu && <Status error>{logoutIssue}</Status>}
       {screen()}
     </main>
-    <footer><div className="wrap small">Surse oficiale pentru Sibiu: <a href="https://admitere.edu.ro/Default.aspx">Ministerul Educației</a>
+    <footer><div className="wrap small">Surse oficiale pentru Sibiu: <a href="https://www.edu.ro/admitere-liceu-si-inv-profesional">Ministerul Educației</a>
       {' · '}<a href="https://sbisj.ro/examene-nationale/admitere-in-licee/">Inspectoratul Școlar Județean Sibiu</a>.
     </div></footer>
   </div>;

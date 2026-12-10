@@ -26,6 +26,7 @@
 - PATTERN-019 · Preia pragurile din raportul anului de referință · candidate
 - PATTERN-020 · Servește resursele existente în previzualizarea machetelor · candidate
 - PATTERN-021 · Include coordonatele editabile în cheia de cache a geocodării · candidate
+- PATTERN-022 · Verifică cheia gazdei SSH înainte de publicare · candidate
 
 ### [Test database](patterns/test-database.md)
 - PATTERN-016 · Izolează testele PostgreSQL care simulează timpul · candidate
@@ -212,3 +213,11 @@
 - **Example:** [Geocodarea P38](../../server/src/database.ts)
 - **Why:** O coordonată corectată devine disponibilă imediat, inclusiv când adresa are o intrare în cache.
 - **Source:** Implementarea Admin P38 · confidence high
+
+## PATTERN-022 · Verifică cheia gazdei SSH înainte de publicare
+- **Status:** candidate
+- **Use when:** Un workflow publică o imagine și o instalează apoi prin SSH pe o gazdă cunoscută.
+- **How:** Verifică prezența intrării pentru gazdă în fișierul `known_hosts` înainte de publicarea imaginii. Folosește cheia confirmată printr-un canal de încredere și impune `StrictHostKeyChecking=yes` la conectare.
+- **Example:** [Deploy P38](../../.github/workflows/deploy.yml)
+- **Why:** Scade riscul de a publica o imagine pe care workflow-ul nu o poate instala din cauza unei configurări SSH incomplete și protejează conexiunea către gazdă.
+- **Source:** Remedierea auditului P38 · confidence high

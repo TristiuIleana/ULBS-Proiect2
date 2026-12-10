@@ -20,11 +20,24 @@ async function start() {
   base = await app.getUrl();
 }
 
-async function request(path, method = 'GET', body, cookie) {
-  const headers = {};
+async function request(path, method = 'GET', body, cookie, extraHeaders) {
+  const headers = { ...extraHeaders };
   if (cookie) headers.cookie = cookie;
   if (body !== undefined) headers['content-type'] = 'application/json';
   return fetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+}
+
+async function firstPageText(pdf) {
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const task = getDocument({ data: Uint8Array.from(pdf) });
+  try {
+    const document = await task.promise;
+    const page = await document.getPage(1);
+    const { items } = await page.getTextContent();
+    return items.map(({ str }) => str).join(' ').replace(/\s+/g, ' ');
+  } finally {
+    await task.destroy();
+  }
 }
 
 before(async () => {
@@ -58,6 +71,11 @@ test('migrates PostgreSQL, loads the official catalog for three years and separa
   const missing = await request('/api/unknown');
   assert.equal(missing.status, 404);
   assert.match(missing.headers.get('content-type'), /application\/json/);
+  const guideResponse = await request('/api/guide');
+  assert.equal(guideResponse.status, 200);
+  const guide = await guideResponse.json();
+  assert.equal(guide.validated, false);
+  assert.ok(guide.sources.some(({ url }) => url === 'https://www.edu.ro/admitere-liceu-si-inv-profesional'));
   assert.equal((await request('/api/explore?grade=invalid')).status, 400);
   const search = await (await request('/api/explore?grade=8.40')).json();
   assert.ok(search.series.length);
@@ -99,13 +117,14 @@ test('validates access roles and persists the 8.40 grade and ordered choices acr
     email: 'member@example.test', password: randomBytes(22).toString('hex')
   });
   assert.equal(registered.status, 201);
-  const issued = registered.headers.get('set-cookie');
-  assert.match(issued, /HttpOnly/i);
-  assert.match(issued, /SameSite=Lax/i);
-  memberCookie = issued.split(';')[0];
+  const [cookie, ...attributes] = registered.headers.get('set-cookie').split('; ');
+  assert.ok(attributes.includes('HttpOnly'));
+  assert.ok(attributes.includes('SameSite=Lax'));
+  memberCookie = cookie;
   assert.equal((await request('/api/admin/history', 'GET', undefined, memberCookie)).status, 403);
-  const options = ['first-choice', 'second-choice'];
-  const save = await request('/api/profile', 'PUT', { grade: '8.40', address: '', options }, memberCookie);
+  const address = 'Strada Exemplu 12, Sibiu';
+  const options = ['2024:130', '2024:113'];
+  const save = await request('/api/profile', 'PUT', { grade: '8.40', address, options }, memberCookie);
   assert.equal(save.status, 200);
   assert.equal((await save.json()).user.grade, '8.40');
   await app.close();
@@ -113,11 +132,22 @@ test('validates access roles and persists the 8.40 grade and ordered choices acr
   await start();
   const user = (await (await request('/api/session', 'GET', undefined, memberCookie)).json()).user;
   assert.equal(user.grade, '8.40');
+  assert.equal(user.address, address);
   assert.deepEqual(user.options, options);
-  const pdf = await request('/api/export', 'POST', { grade: user.grade, options }, memberCookie);
+  const exportBody = { grade: user.grade, options: user.options };
+  assert.equal((await request('/api/export', 'POST', exportBody)).status, 401);
+  const pdf = await request('/api/export', 'POST', exportBody, memberCookie);
   assert.equal(pdf.status, 200);
   assert.match(pdf.headers.get('content-type'), /application\/pdf/);
-  assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
+  const bytes = Buffer.from(await pdf.arrayBuffer());
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  const contents = await firstPageText(bytes);
+  assert.match(contents, /Media folosită: 8,40/);
+  assert.match(contents, /1\. Filologie · Colegiul Național Pedagogic "Andrei [ȘŞ]aguna" Sibiu · cod 117 \(2026\).*2\. Matematică-Informatică · Colegiul Național "Gheorghe Lazăr" Sibiu · cod 103 \(2026\)/);
+  assert.match(contents, /Verifică opțiunile și codurile în broșura oficială pentru anul admiterii/);
+  assert.ok(!contents.includes(address));
+  const afterExport = (await (await request('/api/session', 'GET', undefined, memberCookie)).json()).user;
+  assert.equal(afterExport.address, address);
   assert.equal((await request('/api/logout', 'POST', {}, memberCookie)).status, 200);
   assert.equal((await (await request('/api/session', 'GET', undefined, memberCookie)).json()).user, null);
 });
@@ -172,7 +202,9 @@ test('requires an administrator session on the dedicated login and catalog write
     ['/api/admin/schools/test-school', 'PATCH', {}],
     ['/api/admin/offerings', 'POST', {}],
     ['/api/admin/offerings/2027/example-code/details', 'PATCH', {}],
-    ['/api/admin/import/preview', 'POST', {}]
+    ['/api/admin/import/preview', 'POST', {}],
+    ['/api/admin/import', 'POST', {}],
+    ['/api/admin/mappings/2027/example-code', 'PATCH', {}]
   ]) {
     assert.equal((await request(path, method, body)).status, 401, path);
     assert.equal((await request(path, method, body, ordinaryCookie)).status, 403, path);
@@ -252,15 +284,17 @@ test('previews annual import without writes and preserves manual corrections on 
     years: [2030],
     schools: [{ ...editedSchool, latitude: 45.701 }],
     offerings: [{ ...original, cutoff: '8.399', seats: 27, seriesId: 'from-catalog' }],
-    sources: [], warnings: []
+    sources: [], warnings: ['2030, rândul 2: ultima medie necesită verificare.']
   };
+  const historySize = (await (await request('/api/admin/history', 'GET', undefined, adminCookie)).json()).imports.length;
   const preview = await request('/api/admin/import/preview', 'POST', data, adminCookie);
   assert.equal(preview.status, 200);
-  const { added, updated, unchanged } = await preview.json();
+  const { added, updated, unchanged, warnings } = await preview.json();
   assert.deepEqual([added, updated, unchanged], [0, 1, 0]);
+  assert.deepEqual(warnings, data.warnings);
   const before = await (await request('/api/catalog')).json();
   assert.equal(before.offerings.find(row => row.code === 'admin-101').cutoff, null);
-  const historySize = (await (await request('/api/admin/history', 'GET', undefined, adminCookie)).json()).imports.length;
+  assert.equal((await (await request('/api/admin/history', 'GET', undefined, adminCookie)).json()).imports.length, historySize);
   const bad = { ...data, offerings: [...data.offerings, { ...data.offerings[0], code: 'bad', seats: -1 }] };
   assert.equal((await request('/api/admin/import', 'POST', bad, adminCookie)).status, 400);
   assert.equal((await (await request('/api/admin/history', 'GET', undefined, adminCookie)).json()).imports.length, historySize);
@@ -273,4 +307,49 @@ test('previews annual import without writes and preserves manual corrections on 
   assert.equal(after.schools.find(row => row.id === editedSchool.id).latitude, editedSchool.latitude);
   const again = await (await request('/api/admin/import/preview', 'POST', data, adminCookie)).json();
   assert.deepEqual([again.added, again.updated, again.unchanged], [0, 0, 1]);
+  assert.deepEqual(again.warnings, data.warnings);
+});
+
+test('issues and clears session cookies with Secure on proxied HTTPS', async () => {
+  const credentials = { email: 'administrator@example.test', password: adminPassword };
+  const direct = await request('/api/login', 'POST', credentials);
+  assert.equal(direct.status, 200);
+  const [, ...directAttributes] = direct.headers.get('set-cookie').split('; ');
+  assert.ok(directAttributes.includes('HttpOnly'));
+  assert.ok(directAttributes.includes('SameSite=Lax'));
+  assert.ok(!directAttributes.includes('Secure'));
+
+  const proxyHeaders = { 'x-forwarded-proto': 'https', 'x-forwarded-for': '192.0.2.21' };
+  const proxied = await request('/api/admin/login', 'POST', credentials, undefined, proxyHeaders);
+  assert.equal(proxied.status, 200);
+  const [cookie, ...issuedAttributes] = proxied.headers.get('set-cookie').split('; ');
+  const logout = await request('/api/logout', 'POST', {}, cookie, proxyHeaders);
+  assert.equal(logout.status, 200);
+  const [, ...clearedAttributes] = logout.headers.get('set-cookie').split('; ');
+  for (const attributes of [issuedAttributes, clearedAttributes]) {
+    assert.ok(attributes.includes('HttpOnly'));
+    assert.ok(attributes.includes('SameSite=Lax'));
+    assert.ok(attributes.includes('Secure'));
+  }
+});
+
+test('shares the login attempt limit across regular and admin login for each client IP', async () => {
+  const credentials = { email: 'administrator@example.test', password: adminPassword };
+  const wrongPassword = { ...credentials, password: 'wrong-password' };
+  const from = (ip) => ({ 'x-forwarded-for': ip });
+  const clientIp = '192.0.2.22';
+  assert.equal((await request('/api/admin/login', 'POST', credentials, undefined, from(clientIp))).status, 200);
+  for (let attempt = 1; attempt < 10; attempt += 1) {
+    const path = attempt % 2 === 0 ? '/api/admin/login' : '/api/login';
+    const response = await request(path, 'POST', wrongPassword, undefined, from(clientIp));
+    assert.equal(response.status, 401);
+  }
+  for (const path of ['/api/login', '/api/admin/login']) {
+    const response = await request(path, 'POST', credentials, undefined, from(clientIp));
+    assert.equal(response.status, 429);
+    const retryAfter = Number(response.headers.get('retry-after'));
+    assert.ok(Number.isInteger(retryAfter) && retryAfter > 0 && retryAfter <= 15 * 60);
+    assert.equal(response.headers.has('set-cookie'), false);
+  }
+  assert.equal((await request('/api/login', 'POST', credentials, undefined, from('192.0.2.23'))).status, 200);
 });

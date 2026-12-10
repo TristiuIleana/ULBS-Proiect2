@@ -10,7 +10,7 @@ export const guide = {
   example: 'Dacă prima opțiune s-a ocupat, dar a doua are încă locuri, repartizarea te trimite la a doua. Dacă prima are locuri, ea are prioritate.',
   limitations: 'Simulatorul folosește pragurile publicate pentru anii disponibili. Numărul de locuri, metodologia, cererea și condițiile din anii de pandemie pot schimba comparația. Rezultatele sunt estimări fără garanția admiterii.',
   sources: [
-    { name: 'Ministerul Educației · admitere', url: 'https://admitere.edu.ro/Default.aspx' },
+    { name: 'Ministerul Educației · admitere', url: 'https://www.edu.ro/admitere-liceu-si-inv-profesional' },
     { name: 'Inspectoratul Școlar Județean Sibiu · admitere', url: 'https://sbisj.ro/examene-nationale/admitere-in-licee/' }
   ]
 };
