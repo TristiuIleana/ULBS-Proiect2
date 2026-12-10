@@ -151,3 +151,126 @@ test('administrator imports a year atomically and edits a mapping with an audit 
   assert.equal(history.imports.filter((entry) => entry.origin === 'bundled').length, 1);
   assert.equal(history.imports[0].warnings[0], data.warnings[0]);
 });
+
+test('requires an administrator session on the dedicated login and catalog writes', async () => {
+  const credentials = { email: 'admin-gate@example.test', password: randomBytes(22).toString('hex') };
+  const registration = await request('/api/register', 'POST', credentials);
+  assert.equal(registration.status, 201);
+  const ordinaryCookie = registration.headers.get('set-cookie').split(';')[0];
+  for (const body of [credentials, { email: 'administrator@example.test', password: 'wrong-password' }]) {
+    const denied = await request('/api/admin/login', 'POST', body, ordinaryCookie);
+    assert.equal(denied.status, 401);
+    assert.equal(denied.headers.get('set-cookie'), null);
+  }
+  const session = await request('/api/session', 'GET', undefined, ordinaryCookie);
+  assert.equal((await session.json()).user.role, 'user');
+  for (const [path, method, body] of [
+    ['/api/admin/catalog', 'GET'],
+    ['/api/admin/years', 'POST', { year: 2030 }],
+    ['/api/admin/offerings/2027/example-code', 'PATCH', { cutoff: '8.399', seats: 0 }],
+    ['/api/admin/schools', 'POST', {}],
+    ['/api/admin/schools/test-school', 'PATCH', {}],
+    ['/api/admin/offerings', 'POST', {}],
+    ['/api/admin/offerings/2027/example-code/details', 'PATCH', {}],
+    ['/api/admin/import/preview', 'POST', {}]
+  ]) {
+    assert.equal((await request(path, method, body)).status, 401, path);
+    assert.equal((await request(path, method, body, ordinaryCookie)).status, 403, path);
+  }
+  const login = await request('/api/admin/login', 'POST', { email: 'administrator@example.test', password: adminPassword });
+  assert.equal(login.status, 200);
+  assert.equal((await login.json()).user.role, 'admin');
+  adminCookie = login.headers.get('set-cookie').split(';')[0];
+});
+
+test('adds an empty admin year and persists exact cutoff and nullable seats across restart', async () => {
+  const path = '/api/admin/offerings/2027/example-code';
+  const create = () => request('/api/admin/years', 'POST', { year: 2030 }, adminCookie);
+  const duplicate = await Promise.all([create(), create()]);
+  assert.deepEqual(duplicate.map(response => response.status).sort(), [201, 409]);
+  assert.equal((await request('/api/admin/years', 'POST', { year: 2101 }, adminCookie)).status, 400);
+  assert.equal((await request(path, 'PATCH', { cutoff: '8.399123', seats: 0 }, adminCookie)).status, 200);
+  assert.equal((await request(path, 'PATCH', { cutoff: '11', seats: 1 }, adminCookie)).status, 400);
+  assert.equal((await request(path, 'PATCH', { cutoff: null, seats: -1 }, adminCookie)).status, 400);
+  assert.equal((await request('/api/admin/offerings/2030/missing', 'PATCH',
+    { cutoff: null, seats: null }, adminCookie)).status, 404);
+  await app.close();
+  app = undefined;
+  await start();
+  const adminCatalog = await (await request('/api/admin/catalog', 'GET', undefined, adminCookie)).json();
+  assert.ok(adminCatalog.years.includes(2030));
+  const catalog = await (await request('/api/catalog')).json();
+  assert.ok(!catalog.years.includes(2030));
+  const offering = catalog.offerings.find(row => row.code === 'example-code' && row.year === 2027);
+  assert.equal(offering.cutoff, '8.399123');
+  assert.equal(offering.seats, 0);
+  assert.equal((await request(path, 'PATCH', { cutoff: null, seats: null }, adminCookie)).status, 200);
+  const cleared = (await (await request('/api/catalog')).json()).offerings.find(row => row.code === 'example-code');
+  assert.equal(cleared.cutoff, null);
+  assert.equal(cleared.seats, null);
+});
+
+test('saves schools, refreshes geocoding and creates or updates annual specializations', async () => {
+  const address = 'Strada Exemplului 45, Sibiu';
+  const school = { name: 'Liceu Admin Test', address, latitude: 45.7719, longitude: 24.1493 };
+  const created = await request('/api/admin/schools', 'POST', school, adminCookie);
+  assert.equal(created.status, 201);
+  const { id } = await created.json();
+  assert.ok(id);
+  const path = '/api/admin/schools/' + encodeURIComponent(id);
+  const locate = async input => (await (await request('/api/geocode', 'POST', { address: input })).json()).location;
+  assert.equal((await locate(address)).latitude, school.latitude);
+  assert.equal((await request(path, 'PATCH', { ...school, latitude: null }, adminCookie)).status, 400);
+  const edited = { ...school, latitude: 45.7821 };
+  assert.equal((await request(path, 'PATCH', edited, adminCookie)).status, 200);
+  assert.equal((await locate(address)).latitude, edited.latitude);
+  const newAddress = 'Strada Atelierului 47, Sibiu';
+  assert.equal((await request(path, 'PATCH', { ...edited, address: newAddress }, adminCookie)).status, 200);
+  assert.equal((await locate(newAddress)).latitude, edited.latitude);
+  assert.notEqual((await locate(address))?.latitude, edited.latitude);
+  const details = { name: 'Filologie Admin', language: 'română', seriesId: 'admin-series', comparable: true };
+  const offering = { ...details, year: 2030, code: 'admin-101', schoolId: id };
+  assert.equal((await request('/api/admin/offerings', 'POST', { ...offering, year: 2090 }, adminCookie)).status, 404);
+  assert.equal((await request('/api/admin/offerings', 'POST', offering, adminCookie)).status, 201);
+  assert.equal((await request('/api/admin/offerings', 'POST', offering, adminCookie)).status, 409);
+  const edit = await request('/api/admin/offerings/2030/admin-101/details', 'PATCH',
+    { ...details, name: 'Filologie actualizată', seriesId: 'admin-series-new' }, adminCookie);
+  assert.equal(edit.status, 200);
+  const catalog = await (await request('/api/catalog')).json();
+  const saved = catalog.offerings.find(row => row.year === 2030 && row.code === 'admin-101');
+  assert.equal(saved.name, 'Filologie actualizată');
+  assert.equal(saved.seriesId, 'admin-series-new');
+  assert.equal(saved.cutoff, null);
+  assert.ok(catalog.schools.some(row => row.id === id && row.latitude === edited.latitude));
+});
+
+test('previews annual import without writes and preserves manual corrections on apply', async () => {
+  const catalog = await (await request('/api/catalog')).json();
+  const editedSchool = catalog.schools.find(row => row.name === 'Liceu Admin Test');
+  const original = catalog.offerings.find(row => row.year === 2030 && row.code === 'admin-101');
+  const data = {
+    years: [2030],
+    schools: [{ ...editedSchool, latitude: 45.701 }],
+    offerings: [{ ...original, cutoff: '8.399', seats: 27, seriesId: 'from-catalog' }],
+    sources: [], warnings: []
+  };
+  const preview = await request('/api/admin/import/preview', 'POST', data, adminCookie);
+  assert.equal(preview.status, 200);
+  const { added, updated, unchanged } = await preview.json();
+  assert.deepEqual([added, updated, unchanged], [0, 1, 0]);
+  const before = await (await request('/api/catalog')).json();
+  assert.equal(before.offerings.find(row => row.code === 'admin-101').cutoff, null);
+  const historySize = (await (await request('/api/admin/history', 'GET', undefined, adminCookie)).json()).imports.length;
+  const bad = { ...data, offerings: [...data.offerings, { ...data.offerings[0], code: 'bad', seats: -1 }] };
+  assert.equal((await request('/api/admin/import', 'POST', bad, adminCookie)).status, 400);
+  assert.equal((await (await request('/api/admin/history', 'GET', undefined, adminCookie)).json()).imports.length, historySize);
+  assert.equal((await request('/api/admin/import', 'POST', data, adminCookie)).status, 201);
+  const after = await (await request('/api/catalog')).json();
+  const imported = after.offerings.find(row => row.code === 'admin-101');
+  assert.equal(imported.cutoff, '8.399');
+  assert.equal(imported.seats, 27);
+  assert.equal(imported.seriesId, 'admin-series-new');
+  assert.equal(after.schools.find(row => row.id === editedSchool.id).latitude, editedSchool.latitude);
+  const again = await (await request('/api/admin/import/preview', 'POST', data, adminCookie)).json();
+  assert.deepEqual([again.added, again.updated, again.unchanged], [0, 0, 1]);
+});
