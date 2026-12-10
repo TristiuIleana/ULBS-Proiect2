@@ -209,7 +209,7 @@ export function AdminAverages({ catalog, history, pending, save, requestAdmin }:
             return <tr key={key}>
               <td>{row.year}</td><td>{row.code}</td><td>{schoolNames.get(row.schoolId)}</td><td>{row.name}</td>
               <td>{active ? <input form="annual-result" name="cutoff" inputMode="decimal" maxLength={9}
-                aria-label={'Ultima medie · ' + label} defaultValue={row.cutoff === null ? '' : gradeLabel(row.cutoff)} autoFocus /> : gradeLabel(row.cutoff)}</td>
+                aria-label={'Ultima medie · ' + label} defaultValue={row.cutoff?.replace('.', ',') ?? ''} autoFocus /> : gradeLabel(row.cutoff)}</td>
               <td>{active ? <input form="annual-result" name="seats" type="number" min={0} max={10000}
                 aria-label={'Locuri · ' + label} defaultValue={row.seats ?? ''} /> : row.seats ?? '—'}</td>
               <td>{active ? <form id="annual-result" className="controls" onSubmit={event => editResults(event, row.year, row.code)}>

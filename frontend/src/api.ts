@@ -1,3 +1,4 @@
+import Decimal from 'decimal.js';
 import type { Catalog, GeocodedLocation, School, estimate, explore } from '../../server/src/domain';
 import type { guide } from '../../server/src/guide';
 
@@ -26,7 +27,7 @@ export interface Geocode {
 }
 
 export const initialDraft: Draft = { grade: '8,40', address: '', options: [] };
-export const gradeLabel = (value: string | null) => value === null ? '—' : value.replace('.', ',');
+export const gradeLabel = (value: string | null) => value === null ? '—' : new Decimal(value).toFixed(2).replace('.', ',');
 export const searchText = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '')
   .toLowerCase().trim();
 

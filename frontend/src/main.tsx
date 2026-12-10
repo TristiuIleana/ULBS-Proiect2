@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AdminLogin, AdminScreen, adminPaths } from './Admin';
-import { api, errorMessage, gradeLabel, initialDraft } from './api';
+import { api, errorMessage, initialDraft } from './api';
 import type { Account, Catalog, Draft } from './api';
 import { CatalogScreen, SchoolScreen } from './Catalog';
 import { AccountScreen, GuideScreen, Simulator } from './Screens';
@@ -39,7 +39,7 @@ function App() {
     updateUser(account);
     if (!account) setDraft(initialDraft);
     else if (restoreDraft) setDraft({
-      grade: account.grade === null ? '' : gradeLabel(account.grade),
+      grade: account.grade?.replace('.', ',') ?? '',
       address: account.address, options: account.options
     });
   }, []);
