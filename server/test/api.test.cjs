@@ -353,3 +353,91 @@ test('shares the login attempt limit across regular and admin login for each cli
   }
   assert.equal((await request('/api/login', 'POST', credentials, undefined, from('192.0.2.23'))).status, 200);
 });
+
+test('only administrators issue invitations and only the invited address can redeem them once', async () => {
+  const email = 'scoala@admin.test';
+  const password = randomBytes(22).toString('hex');
+  const issue = (target, cookie) => request('/api/admin/invitations', 'POST', { email: target }, cookie);
+  const redeem = (target, code) => request('/api/admin/register', 'POST', { email: target, code, password });
+  assert.equal((await issue(email)).status, 401);
+  const publicUser = await request('/api/register', 'POST', { email: 'elev@admin.test', password });
+  assert.equal(publicUser.status, 201);
+  assert.equal((await publicUser.json()).user.role, 'user');
+  const publicCookie = publicUser.headers.get('set-cookie').split(';')[0];
+  assert.equal((await issue(email, publicCookie)).status, 403);
+  assert.equal((await request('/api/admin/catalog', 'GET', undefined, publicCookie)).status, 403);
+
+  const wrongDomain = await issue('scoala@administratie.test', adminCookie);
+  assert.equal(wrongDomain.status, 400);
+  assert.match(JSON.stringify(await wrongDomain.json()), /@admin/);
+  const issued = await issue('  SCOALA@ADMIN.TEST  ', adminCookie);
+  assert.equal(issued.status, 201);
+  assert.match(issued.headers.get('cache-control'), /no-store/);
+  const { code, expiresAt } = await issued.json();
+  assert.match(code, /^[a-f0-9]{64}$/);
+  const remaining = Date.parse(expiresAt) - Date.now();
+  assert.ok(remaining > 86_390_000 && remaining <= 86_400_000);
+  assert.equal((await redeem('scoala@example.test', code)).status, 400);
+  assert.equal((await redeem(email)).status, 400);
+  assert.equal((await redeem(email, randomBytes(32).toString('hex'))).status, 400);
+  assert.equal((await redeem('alta@admin.test', code)).status, 400);
+  const results = await Promise.all([redeem(email, code), redeem(email, code)]);
+  assert.deepEqual(results.map(result => result.status).sort(), [201, 400]);
+  const registered = results.find(result => result.status === 201);
+  assert.equal((await registered.json()).user.role, 'admin');
+  const cookie = registered.headers.get('set-cookie').split(';')[0];
+  assert.equal((await request('/api/admin/catalog', 'GET', undefined, cookie)).status, 200);
+  assert.equal((await request('/api/admin/login', 'POST', { email, password })).status, 200);
+  assert.equal((await redeem(email, code)).status, 400);
+});
+
+test('rejects expired invitations and does not promote an existing public account through registration', async () => {
+  const email = 'existent@admin.test';
+  const password = randomBytes(22).toString('hex');
+  const invitation = await request('/api/admin/invitations', 'POST', { email }, adminCookie);
+  assert.equal(invitation.status, 201);
+  const { code } = await invitation.json();
+  const user = await request('/api/register', 'POST', { email, password });
+  assert.equal(user.status, 201);
+  const cookie = user.headers.get('set-cookie').split(';')[0];
+  assert.equal((await request('/api/admin/register', 'POST', { email, code, password })).status, 409);
+  assert.equal((await request('/api/admin/catalog', 'GET', undefined, cookie)).status, 403);
+  await pool.query(`UPDATE "${schema}".p38_admin_invitations
+    SET expires_at = now() - interval '1 minute' WHERE email=$1`, [email]);
+  assert.equal((await request('/api/admin/register', 'POST', { email, code, password })).status, 400);
+});
+
+test('bootstraps, updates and restarts the configured administrator without retaining stale access', async () => {
+  const email = 'initial@example.test';
+  const password = randomBytes(22).toString('hex');
+  const changedPassword = randomBytes(22).toString('hex');
+  const restart = async () => {
+    await app.close();
+    app = undefined;
+    await start();
+  };
+  const login = (value) => request('/api/admin/login', 'POST', { email, password: value });
+  process.env.ADMIN_EMAIL = email;
+  process.env.ADMIN_PASSWORD = password;
+  try {
+    await restart();
+    const first = await login(password);
+    assert.equal(first.status, 200);
+    const { user } = await first.json();
+    assert.equal(user.role, 'admin');
+    const oldCookie = first.headers.get('set-cookie').split(';')[0];
+    process.env.ADMIN_PASSWORD = changedPassword;
+    await restart();
+    assert.equal((await login(password)).status, 401);
+    assert.equal((await request('/api/admin/catalog', 'GET', undefined, oldCookie)).status, 401);
+    const changed = await login(changedPassword);
+    assert.equal(changed.status, 200);
+    assert.equal((await changed.json()).user.id, user.id);
+    const newCookie = changed.headers.get('set-cookie').split(';')[0];
+    await restart();
+    assert.equal((await request('/api/admin/catalog', 'GET', undefined, newCookie)).status, 200);
+  } finally {
+    delete process.env.ADMIN_EMAIL;
+    delete process.env.ADMIN_PASSWORD;
+  }
+});
