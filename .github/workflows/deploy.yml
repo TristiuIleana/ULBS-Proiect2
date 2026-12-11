@@ -46,6 +46,16 @@ jobs:
       - name: Build image
         run: docker build --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" --tag "$IMAGE" .
 
+      - name: Validate administrator configuration
+        env:
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+        run: |
+          if [[ ( -n "$ADMIN_EMAIL" && -z "$ADMIN_PASSWORD" ) || ( -z "$ADMIN_EMAIL" && -n "$ADMIN_PASSWORD" ) ]]; then
+            echo '::error::Configure ADMIN_EMAIL and ADMIN_PASSWORD together.'
+            exit 1
+          fi
+
       - name: Publish image to GHCR
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -58,15 +68,33 @@ jobs:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: |
+          set +x
           eval "$(ssh-agent -s)"
           trap 'ssh-agent -k >/dev/null' EXIT
           printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
-          ssh -o BatchMode=yes -o IdentityFile=none \
-            -o StrictHostKeyChecking=yes -o UpdateHostKeys=no \
-            -o GlobalKnownHostsFile=/dev/null -o "UserKnownHostsFile=$RUNNER_TEMP/p38_known_hosts" \
-            -l "$SSH_USER" -- "$SSH_HOST" \
-            'cd ~/app && docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d'
+          ssh_options=(-o BatchMode=yes -o IdentityFile=none
+            -o StrictHostKeyChecking=yes -o UpdateHostKeys=no
+            -o GlobalKnownHostsFile=/dev/null -o "UserKnownHostsFile=$RUNNER_TEMP/p38_known_hosts"
+            -l "$SSH_USER" -- "$SSH_HOST")
+          if [[ -z "$ADMIN_EMAIL" ]]; then
+            ssh "${ssh_options[@]}" \
+              'cd ~/app && docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d'
+          else
+            {
+              printf '%s\0%s\0' "$ADMIN_EMAIL" "$ADMIN_PASSWORD"
+              cat deploy/docker-compose.prod.yml
+            } | ssh -T "${ssh_options[@]}" 'bash -c '"'"'
+              set +x
+              IFS= read -r -d "" ADMIN_EMAIL &&
+              IFS= read -r -d "" ADMIN_PASSWORD &&
+              export ADMIN_EMAIL ADMIN_PASSWORD &&
+              cd ~/app &&
+              docker compose -f docker-compose.prod.yml -f - up -d --pull always
+            '"'"''
+          fi
 
       - name: Smoke test deployed application
         run: bash scripts/smoke.sh https://admitere-licee.duckdns.org

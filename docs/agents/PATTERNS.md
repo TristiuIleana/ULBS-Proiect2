@@ -27,6 +27,7 @@
 - PATTERN-020 · Servește resursele existente în previzualizarea machetelor · candidate
 - PATTERN-021 · Include coordonatele editabile în cheia de cache a geocodării · candidate
 - PATTERN-022 · Verifică cheia gazdei SSH înainte de publicare · candidate
+- PATTERN-023 · Consumă invitația în tranzacția care acordă accesul · candidate
 
 ### [Test database](patterns/test-database.md)
 - PATTERN-016 · Izolează testele PostgreSQL care simulează timpul · candidate
@@ -221,3 +222,11 @@
 - **Example:** [Deploy P38](../../.github/workflows/deploy.yml)
 - **Why:** Scade riscul de a publica o imagine pe care workflow-ul nu o poate instala din cauza unei configurări SSH incomplete și protejează conexiunea către gazdă.
 - **Source:** Remedierea auditului P38 · confidence high
+
+## PATTERN-023 · Consumă invitația în tranzacția care acordă accesul
+- **Status:** candidate
+- **Use when:** Un cod cu utilizare unică autorizează crearea unui cont în PostgreSQL.
+- **How:** Șterge condiționat invitația după hash, destinatar și expirare, apoi salvează contul și sesiunea în aceeași tranzacție.
+- **Example:** [Înscrierea Admin P38](../../server/src/accounts.ts)
+- **Why:** O singură cerere concurentă poate valorifica invitația, iar un eșec la scriere permite reîncercarea.
+- **Source:** Implementarea D-024 · confidence high

@@ -54,6 +54,55 @@ function Imports({ imports }: { imports: ImportHistory[] }) {
   </section>;
 }
 
+function AdminInvitation({ requestAdmin }: Pick<AdminPanelProps, 'requestAdmin'>) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [invitation, setInvitation] = useState<{ code: string; expiresAt: string } | null>(null);
+  const [email, setEmail] = useState('');
+  const [issue, setIssue] = useState('');
+  const [pending, setPending] = useState(false);
+
+  async function invite(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIssue('');
+    setPending(true);
+    try {
+      const result = await requestAdmin<{ code: string; expiresAt: string }>(
+        '/admin/invitations', 'POST', { email });
+      setInvitation(result);
+    } catch (error) {
+      setIssue(errorMessage(error));
+    } finally { setPending(false); }
+  }
+
+  return <>
+    <button onClick={() => dialog.current?.showModal()}>Invită un administrator</button>
+    <dialog ref={dialog} aria-labelledby="admin-invite-title" onCancel={event => {
+      if (pending) event.preventDefault();
+    }} onClose={() => {
+      setInvitation(null);
+      setEmail('');
+      setIssue('');
+    }}>
+      <div className="stack">
+        <h2 id="admin-invite-title">Invită un administrator</h2>
+        {invitation ? <div className="stack" aria-live="polite">
+          <label>Cod de invitație <input readOnly value={invitation.code}
+            onFocus={event => event.currentTarget.select()} /></label>
+          <p>Trimite codul la adresa invitată. Expiră la {new Date(invitation.expiresAt).toLocaleString('ro-RO')}.</p>
+        </div> : <form className="stack" onSubmit={invite}>
+          <label>E-mail cu @admin <input type="email" value={email} required maxLength={254}
+            onChange={event => setEmail(event.target.value)} /></label>
+          <Status error>{issue}</Status>
+          <div><button className="primary" disabled={pending}>
+            {pending ? 'Se generează…' : 'Generează codul'}
+          </button></div>
+        </form>}
+        <div><button disabled={pending} onClick={() => dialog.current?.close()}>Închide</button></div>
+      </div>
+    </dialog>
+  </>;
+}
+
 export function AdminAverages({ catalog, history, pending, save, requestAdmin }: AdminPanelProps) {
   const [yearFilter, setYearFilter] = useState('');
   const [schoolFilter, setSchoolFilter] = useState('');
@@ -162,6 +211,7 @@ export function AdminAverages({ catalog, history, pending, save, requestAdmin }:
     <section className="panel stack">
       <div className="panel-title"><h2>Oferte de admitere</h2>
         <div className="controls">
+          <AdminInvitation requestAdmin={requestAdmin} />
           <button disabled={pending} onClick={() => {
             setYearIssue('');
             setYearBeingAdded(Math.min(2100, (catalog.years.at(-1) ?? new Date().getFullYear()) + 1));

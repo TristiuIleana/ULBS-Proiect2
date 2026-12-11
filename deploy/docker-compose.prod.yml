@@ -1,0 +1,5 @@
+services:
+  app:
+    environment:
+      - ADMIN_EMAIL
+      - ADMIN_PASSWORD

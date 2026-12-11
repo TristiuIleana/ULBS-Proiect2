@@ -22,7 +22,7 @@
       <p id="catalog-status" class="status-line" role="status">Se încarcă datele catalogului…</p>
       <section id="annual-panel" class="panel stack" hidden>
         <div class="panel-title"><h2>Oferte de admitere</h2>
-          <div class="actions"><button id="open-year">Adaugă an</button><button id="open-import" class="primary">Importă catalog anual</button></div>
+          <div class="actions"><button id="open-invitation">Invită un administrator</button><button id="open-year">Adaugă an</button><button id="open-import" class="primary">Importă catalog anual</button></div>
         </div>
         <div class="admin-filters">
           <label class="search-field">Caută în catalog <input id="filter-search" type="search" placeholder="Liceu, specializare sau cod"></label>
@@ -37,6 +37,15 @@
       </section>
       <section id="import-history" class="panel stack" hidden><h2>Istoric importuri</h2><div id="import-records"></div></section>
     </div>
+    <dialog id="invitation-dialog" aria-labelledby="invitation-title"><div class="stack">
+      <h2 id="invitation-title">Invită un administrator</h2>
+      <form id="invitation-form" class="stack">
+        <label>E-mail cu @admin <input type="email" required></label>
+        <div><button class="primary">Generează codul</button></div>
+      </form>
+      <label id="invitation-result" hidden>Cod de invitație <input readonly value="cod-demonstrativ"></label>
+      <div><button id="close-invitation" type="button">Închide</button></div>
+    </div></dialog>
     <dialog id="year-dialog" aria-labelledby="year-title"><form class="stack" id="year-form">
       <h2 id="year-title">Adaugă an de admitere</h2>
       <label>An <input name="year" type="number" min="2000" max="2100" required></label>

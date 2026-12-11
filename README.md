@@ -9,7 +9,9 @@ docker compose up -d --build --wait postgres app
 bash scripts/smoke.sh http://localhost:17173
 ```
 
-Imaginea servește interfața și API-ul pe portul `8000`. În producție, serviciul `app` primește `DATABASE_URL` de la configurația Compose. Rolul PostgreSQL trebuie să poată aplica migrarea în schema aplicației la prima pornire. Pentru inițializarea unui administrator nou se pot injecta `P38_ADMIN_EMAIL` și `P38_ADMIN_PASSWORD` prin configurația privată a serviciului. Conturile publice au rolul de utilizator.
+Imaginea servește interfața și API-ul pe portul `8000`. În producție, serviciul `app` primește `DATABASE_URL` de la configurația Compose. Rolul PostgreSQL trebuie să poată aplica migrările în schema aplicației. Configurează secretele GitHub Actions `ADMIN_EMAIL` și `ADMIN_PASSWORD` împreună pentru a crea sau actualiza administratorul la pornire. Workflow-ul transmite valorile către serviciul `app` prin SSH și Compose. Perechea existentă `P38_ADMIN_EMAIL` și `P38_ADMIN_PASSWORD` păstrează comportamentul de bootstrap anterior dacă perechea nouă lipsește.
+
+Din **Medii și locuri**, un administrator poate genera o invitație pentru o adresă cu domeniul `admin.*`. Codul afișat la emitere poate fi folosit o singură dată în **Creează cont** din portalul Admin și expiră după 24 de ore. Înscrierea publică prin **Cont** acordă rolul de utilizator.
 
 Autentificarea Admin este la `/administrare/autentificare`. În `/administrare` poți edita pragurile și locurile, înregistra un an și verifica un catalog JSON înainte de import. În `/administrare/licee` poți edita liceele, coordonatele și specializările, inclusiv mapările istorice.
 

@@ -1,7 +1,8 @@
-import { ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { Request, Response } from 'express';
+import type { PoolClient } from 'pg';
 import { Database } from './database';
 import { LoginLimit } from './login-limit';
 
@@ -50,9 +51,9 @@ export class Accounts {
   constructor(private readonly db: Database) {}
 
   async register(email: string, password: string) {
-    const result = await this.db.query<Account>(`
+    const result = await this.db.query<AccountRecord>(`
       INSERT INTO p38_users(id, email, password_hash, role) VALUES ($1,$2,$3,'user')
-      ON CONFLICT (email) DO NOTHING RETURNING id, email, role, grade::text, address, options
+      ON CONFLICT (email) DO NOTHING RETURNING id, email, role, grade::text, address, options, password_hash
     `, [randomUUID(), email, await passwordHash(password)]);
     if (!result.rows[0]) throw new ConflictException('Adresa de e-mail este deja înregistrată.');
     return result.rows[0];
@@ -66,8 +67,35 @@ export class Accounts {
     if (!await verifyPassword(password, account?.password_hash)) {
       throw new UnauthorizedException('E-mail sau parolă incorectă.');
     }
-    return { id: account.id, email: account.email, role: account.role, grade: account.grade,
-      address: account.address, options: account.options };
+    return account;
+  }
+
+  async inviteAdmin(email: string) {
+    const code = randomBytes(32).toString('hex');
+    const { rows } = await this.db.query<{ expires_at: Date }>(`
+      INSERT INTO p38_admin_invitations (token_hash, email, expires_at)
+      VALUES ($1,$2,now() + interval '24 hours') RETURNING expires_at
+    `, [hashToken(code), email]);
+    return { code, expiresAt: rows[0].expires_at };
+  }
+
+  async registerAdmin(email: string, password: string, code: string, request: Request, response: Response) {
+    const { user, token } = await this.db.transaction(async (client) => {
+      const invitation = await client.query(`
+        DELETE FROM p38_admin_invitations
+        WHERE token_hash=$1 AND email=$2 AND expires_at>clock_timestamp()
+      `, [hashToken(code), email]);
+      if (!invitation.rowCount) throw new BadRequestException('Codul de invitație este invalid sau a expirat.');
+      const result = await client.query<Account>(`
+        INSERT INTO p38_users(id, email, password_hash, role) VALUES ($1,$2,$3,'admin')
+        ON CONFLICT (email) DO NOTHING RETURNING id, email, role, grade::text, address, options
+      `, [randomUUID(), email, await passwordHash(password)]);
+      const user = result.rows[0];
+      if (!user) throw new ConflictException('Adresa de e-mail este deja înregistrată.');
+      return { user, token: await this.saveSession(client, request, user.id) };
+    });
+    this.setSessionCookie(request, response, token);
+    return user;
   }
 
   limitLogin(request: Request, response: Response) {
@@ -96,18 +124,33 @@ export class Accounts {
     return user;
   }
 
-  async startSession(request: Request, response: Response, id: string) {
+  private async saveSession(client: PoolClient, request: Request, id: string) {
     const token = randomBytes(32).toString('hex');
     const previous = sessionToken(request);
-    await this.db.transaction(async (client) => {
-      await client.query('DELETE FROM p38_sessions WHERE expires_at<=now() OR token_hash=$1',
-        [previous ? hashToken(previous) : null]);
-      await client.query('INSERT INTO p38_sessions VALUES ($1,$2,$3)',
-        [hashToken(token), id, new Date(Date.now() + sessionLifetime)]);
-    });
+    await client.query('DELETE FROM p38_sessions WHERE expires_at<=now() OR token_hash=$1',
+      [previous ? hashToken(previous) : null]);
+    await client.query('INSERT INTO p38_sessions VALUES ($1,$2,$3)',
+      [hashToken(token), id, new Date(Date.now() + sessionLifetime)]);
+    return token;
+  }
+
+  private setSessionCookie(request: Request, response: Response, token: string) {
     response.cookie(cookieName, token, {
       httpOnly: true, secure: request.secure, sameSite: 'lax', path: '/', maxAge: sessionLifetime
     });
+  }
+
+  async startSession(request: Request, response: Response, account: AccountRecord): Promise<Account> {
+    const token = await this.db.transaction(async (client) => {
+      const current = await client.query(
+        'SELECT 1 FROM p38_users WHERE id=$1 AND role=$2 AND password_hash=$3 FOR SHARE',
+        [account.id, account.role, account.password_hash]);
+      if (!current.rowCount) throw new UnauthorizedException('Datele de autentificare s-au schimbat. Încearcă din nou.');
+      return this.saveSession(client, request, account.id);
+    });
+    this.setSessionCookie(request, response, token);
+    return { id: account.id, email: account.email, role: account.role, grade: account.grade,
+      address: account.address, options: account.options };
   }
 
   async endSession(request: Request, response: Response) {
@@ -125,9 +168,11 @@ export class Accounts {
   }
 
   async bootstrapAdmin() {
-    const email = process.env.P38_ADMIN_EMAIL?.trim().toLowerCase();
-    const password = process.env.P38_ADMIN_PASSWORD;
-    if (!email && !password) return;
+    const configured = process.env.ADMIN_EMAIL !== undefined || process.env.ADMIN_PASSWORD !== undefined;
+    const rawEmail = configured ? process.env.ADMIN_EMAIL : process.env.P38_ADMIN_EMAIL;
+    const password = configured ? process.env.ADMIN_PASSWORD : process.env.P38_ADMIN_PASSWORD;
+    if (rawEmail === undefined && password === undefined) return;
+    const email = rawEmail?.trim().toLowerCase();
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password || password.length < 12 || password.length > 200) {
       throw new Error('P38 admin bootstrap requires a valid email and a 12–200 character password');
     }
@@ -136,10 +181,17 @@ export class Accounts {
         INSERT INTO p38_users(id,email,password_hash,role) VALUES ($1,$2,$3,'admin')
         ON CONFLICT (email) DO NOTHING
       `, [randomUUID(), email, await passwordHash(password)]);
-      if (!inserted.rowCount) {
-        const account = await client.query<{ role: string }>('SELECT role FROM p38_users WHERE email=$1', [email]);
-        if (account.rows[0]?.role !== 'admin') throw new Error('P38 admin bootstrap conflicts with an existing user');
+      if (inserted.rowCount) return;
+      const { rows: [account] } = await client.query<Pick<AccountRecord, 'id' | 'role' | 'password_hash'>>(
+        'SELECT id, role, password_hash FROM p38_users WHERE email=$1 FOR UPDATE', [email]);
+      if (!configured) {
+        if (account.role !== 'admin') throw new Error('P38 admin bootstrap conflicts with an existing user');
+        return;
       }
+      if (account.role === 'admin' && await verifyPassword(password, account.password_hash)) return;
+      await client.query("UPDATE p38_users SET role='admin', password_hash=$2 WHERE id=$1",
+        [account.id, await passwordHash(password)]);
+      await client.query('DELETE FROM p38_sessions WHERE user_id=$1', [account.id]);
     });
   }
 }

@@ -57,6 +57,10 @@ screens:
         route: /administrare/autentificare
         app_desktop: screens/DS-P38-app-admin-login.desktop.light.png
         app_mobile: screens/DS-P38-app-admin-login.mobil.light.png
+        register_desktop: screens/DS-P38-app-admin-register.desktop.light.png
+        register_desktop_dark: screens/DS-P38-app-admin-register.desktop.dark.png
+        register_mobile: screens/DS-P38-app-admin-register.mobil.light.png
+        register_mobile_dark: screens/DS-P38-app-admin-register.mobil.dark.png
       medii:
         mock: mocks/P38-adm-averages.html
         desktop: screens/DS-P38-preview-medii.desktop.light.png
@@ -64,6 +68,10 @@ screens:
         route: /administrare
         app_desktop: screens/DS-P38-app-admin-medii.desktop.light.png
         app_mobile: screens/DS-P38-app-admin-medii.mobil.light.png
+        invite_desktop: screens/DS-P38-app-admin-invite.desktop.light.png
+        invite_desktop_dark: screens/DS-P38-app-admin-invite.desktop.dark.png
+        invite_mobile: screens/DS-P38-app-admin-invite.mobil.light.png
+        invite_mobile_dark: screens/DS-P38-app-admin-invite.mobil.dark.png
       licee:
         mock: mocks/P38-adm-schools.html
         desktop: screens/DS-P38-preview-licee.desktop.light.png

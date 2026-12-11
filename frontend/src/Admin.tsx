@@ -45,19 +45,28 @@ export interface AdminPanelProps {
 }
 
 export function AdminLogin({ onLogin }: { onLogin: (user: Account) => void }) {
+  const [signup, setSignup] = useState(false);
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [issue, setIssue] = useState('');
 
-  async function login(event: FormEvent<HTMLFormElement>) {
+  function changeMode(createAccount: boolean) {
+    setSignup(createAccount);
+    setShowPassword(false);
+    setIssue('');
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(form);
     setPending(true);
     setIssue('');
     try {
-      const session = await api<{ user: Account }>('/admin/login', 'POST',
-        { email: values.get('email'), password: values.get('password') });
+      const session = await api<{ user: Account }>(signup ? '/admin/register' : '/admin/login', 'POST', {
+        email: values.get('email'), password: values.get('password'),
+        ...(signup ? { code: values.get('code') } : {})
+      });
       form.reset();
       onLogin(session.user);
     } catch (error) {
@@ -66,16 +75,31 @@ export function AdminLogin({ onLogin }: { onLogin: (user: Account) => void }) {
   }
 
   return <section className="admin-login">
-    <Intro title="Autentificare administrator">Intră cu un cont de administrator pentru a gestiona catalogul de admitere.</Intro>
-    <form className="panel stack" onSubmit={login}>
-      <label>E-mail <input type="email" name="email" autoComplete="username" required maxLength={254} /></label>
-      <label>Parolă <input type={showPassword ? 'text' : 'password'} name="password"
-        autoComplete="current-password" required maxLength={200} /></label>
-      <label className="inline-check"><input type="checkbox" checked={showPassword}
-        onChange={event => setShowPassword(event.target.checked)} /> Afișează parola</label>
-      <Status error>{issue}</Status>
-      <div><button className="primary" disabled={pending}>{pending ? 'Se verifică…' : 'Intră în panoul Admin'}</button></div>
-    </form>
+    <Intro title={signup ? 'Creează cont de administrator' : 'Autentificare administrator'}>
+      {signup ? 'Folosește adresa de e-mail și codul din invitație.' : 'Intră cu un cont de administrator pentru a gestiona catalogul de admitere.'}
+    </Intro>
+    <div className="panel stack">
+      <div className="controls" role="group" aria-label="Acces administrator">
+        <button type="button" className={signup ? undefined : 'primary'} aria-pressed={!signup}
+          disabled={pending} onClick={() => changeMode(false)}>Autentificare</button>
+        <button type="button" className={signup ? 'primary' : undefined} aria-pressed={signup}
+          disabled={pending} onClick={() => changeMode(true)}>Creează cont</button>
+      </div>
+      <form className="stack" key={String(signup)} onSubmit={submit}>
+        <label>E-mail <input type="email" name="email" autoComplete="username" required maxLength={254} /></label>
+        {signup && <label>Cod de invitație <input name="code" autoComplete="off" autoCapitalize="none"
+          spellCheck={false} required /></label>}
+        <label>Parolă <input type={showPassword ? 'text' : 'password'} name="password"
+          autoComplete={signup ? 'new-password' : 'current-password'} required minLength={signup ? 12 : 1}
+          maxLength={200} /></label>
+        <label className="inline-check"><input type="checkbox" checked={showPassword}
+          onChange={event => setShowPassword(event.target.checked)} /> Afișează parola</label>
+        <Status error>{issue}</Status>
+        <div><button className="primary" disabled={pending}>
+          {pending ? 'Se verifică…' : signup ? 'Creează contul' : 'Intră în panoul Admin'}
+        </button></div>
+      </form>
+    </div>
   </section>;
 }
 

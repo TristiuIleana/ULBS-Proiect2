@@ -19,6 +19,14 @@ const optionsSchema = z.array(z.string().min(1).max(250)).max(150)
 const emailSchema = z.string().trim().toLowerCase().max(254).email();
 const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(200) });
 const registrationSchema = loginSchema.extend({ password: z.string().min(12).max(200) });
+const adminEmailSchema = emailSchema.refine(email => /@admin\./.test(email),
+  'Conturile de administrator necesită o adresă de e-mail cu @admin.');
+const invitationSchema = z.object({ email: adminEmailSchema });
+const adminRegistrationSchema = registrationSchema.extend({
+  email: adminEmailSchema,
+  code: z.string({ error: 'Introdu codul de invitație.' }).trim()
+    .regex(/^[a-f0-9]{64}$/, 'Codul de invitație este invalid.')
+});
 const profileSchema = z.object({ grade: gradeSchema.nullable(), address: optionalAddress, options: optionsSchema });
 const simulatorSchema = z.object({ grade: gradeSchema, options: optionsSchema });
 const mappingSchema = z.object({ seriesId: z.string().trim().min(1).max(250), comparable: z.boolean() });
@@ -109,9 +117,8 @@ export class ApiController {
   @Post('register')
   async register(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     const { email, password } = validate(registrationSchema, body);
-    const user = await this.accounts.register(email, password);
-    await this.accounts.startSession(request, response, user.id);
-    return { user };
+    const account = await this.accounts.register(email, password);
+    return { user: await this.accounts.startSession(request, response, account) };
   }
 
   @Post('login')
@@ -119,9 +126,8 @@ export class ApiController {
   async login(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     this.accounts.limitLogin(request, response);
     const { email, password } = validate(loginSchema, body);
-    const user = await this.accounts.authenticate(email, password);
-    await this.accounts.startSession(request, response, user.id);
-    return { user };
+    const account = await this.accounts.authenticate(email, password);
+    return { user: await this.accounts.startSession(request, response, account) };
   }
 
   @Post('logout')
@@ -149,10 +155,22 @@ export class ApiController {
   async adminLogin(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     this.accounts.limitLogin(request, response);
     const { email, password } = validate(loginSchema, body);
-    const user = await this.accounts.authenticate(email, password);
-    if (user.role !== 'admin') throw new UnauthorizedException('E-mail sau parolă incorectă.');
-    await this.accounts.startSession(request, response, user.id);
-    return { user };
+    const account = await this.accounts.authenticate(email, password);
+    if (account.role !== 'admin') throw new UnauthorizedException('E-mail sau parolă incorectă.');
+    return { user: await this.accounts.startSession(request, response, account) };
+  }
+
+  @Post('admin/invitations')
+  async inviteAdmin(@Req() request: Request, @Body() body: unknown) {
+    await this.accounts.require(request, true);
+    const { email } = validate(invitationSchema, body);
+    return this.accounts.inviteAdmin(email);
+  }
+
+  @Post('admin/register')
+  async registerAdmin(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    const { email, password, code } = validate(adminRegistrationSchema, body);
+    return { user: await this.accounts.registerAdmin(email, password, code, request, response) };
   }
 
   @Get('admin/catalog')

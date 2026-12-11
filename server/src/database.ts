@@ -59,6 +59,14 @@ CREATE TABLE IF NOT EXISTS p38_address_cache (
 `;
 
 const catalogLock = 'SELECT pg_advisory_xact_lock(931038, 1)';
+const invitationMigration = `
+CREATE TABLE p38_admin_invitations (
+  token_hash text PRIMARY KEY,
+  email text NOT NULL,
+  expires_at timestamptz NOT NULL
+);
+`;
+
 const adminMigration = `
 CREATE TABLE p38_admission_years (year integer PRIMARY KEY CHECK (year BETWEEN 2000 AND 2100));
 INSERT INTO p38_admission_years(year) SELECT DISTINCT year FROM p38_offerings;
@@ -165,6 +173,11 @@ export class Database implements OnModuleDestroy {
           FROM jsonb_to_recordset($1::jsonb) AS a(id text, key text) WHERE s.id=a.id
         `, [JSON.stringify(schools.rows.map(({ id, address }) => ({ id, key: addressKey(address) })))]);
         await client.query('INSERT INTO p38_migrations(version) VALUES (2)');
+      }
+      const invitationsApplied = await client.query('SELECT 1 FROM p38_migrations WHERE version=3');
+      if (!invitationsApplied.rowCount) {
+        await client.query(invitationMigration);
+        await client.query('INSERT INTO p38_migrations(version) VALUES (3)');
       }
       const seeded = await client.query("SELECT 1 FROM p38_imports WHERE origin='bundled' LIMIT 1");
       if (!seeded.rowCount) await this.writeCatalog(client, catalog.data, null);

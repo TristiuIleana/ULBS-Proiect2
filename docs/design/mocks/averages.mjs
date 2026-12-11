@@ -197,3 +197,17 @@ try {
 } catch {
   status(message, 'Catalogul local nu a putut fi încărcat.', true);
 }
+const invitationDialog = get('invitation-dialog');
+const invitationForm = get('invitation-form');
+get('open-invitation').addEventListener('click', () => invitationDialog.showModal());
+get('close-invitation').addEventListener('click', () => invitationDialog.close());
+invitationForm.addEventListener('submit', event => {
+  event.preventDefault();
+  invitationForm.hidden = true;
+  get('invitation-result').hidden = false;
+});
+invitationDialog.addEventListener('close', () => {
+  invitationForm.reset();
+  invitationForm.hidden = false;
+  get('invitation-result').hidden = true;
+});

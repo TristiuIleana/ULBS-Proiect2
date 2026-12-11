@@ -16,14 +16,21 @@
     </div>
   </header>
   <main class="wrap">
-    <div class="intro narrow"><p class="prototype">Administrare · Machetă</p><h1>Autentificare administrator</h1>
-      <p>Pentru previzualizare, folosește un e-mail demonstrativ și un text de probă în câmpul Parolă.</p></div>
-    <form class="panel stack narrow" id="admin-login">
-      <label>E-mail <input type="email" placeholder="admin@example.test" autocomplete="off" required></label>
-      <label>Parolă <input type="password" placeholder="Valoare demonstrativă" autocomplete="off" required></label>
-      <label class="inline-check"><input id="show-password" type="checkbox"> Afișează parola</label>
-      <div><button class="primary">Intră în panoul Admin</button></div>
-    </form>
+    <div class="intro narrow"><p class="prototype">Administrare · Machetă</p><h1 id="access-title">Autentificare administrator</h1>
+      <p id="access-description">Pentru previzualizare, folosește valori demonstrative.</p></div>
+    <div class="panel stack narrow">
+      <div class="actions" role="group" aria-label="Acces administrator">
+        <button id="mode-login" class="primary" type="button" aria-pressed="true">Autentificare</button>
+        <button id="mode-register" type="button" aria-pressed="false">Creează cont</button>
+      </div>
+      <form class="stack" id="admin-login">
+        <label>E-mail <input type="email" placeholder="admin@example.test" autocomplete="off" required></label>
+        <label id="invitation-field" hidden>Cod de invitație <input id="invitation-code" autocomplete="off"></label>
+        <label>Parolă <input type="password" placeholder="Valoare demonstrativă" autocomplete="off" required></label>
+        <label class="inline-check"><input id="show-password" type="checkbox"> Afișează parola</label>
+        <div><button id="access-submit" class="primary">Intră în panoul Admin</button></div>
+      </form>
+    </div>
   </main>
   <footer><div class="wrap small"><a href="preview-grid.html">Toate machetele</a> · <a href="https://www.edu.ro/admitere-liceu-si-inv-profesional">Ministerul Educației</a> · <a href="https://sbisj.ro/examene-nationale/admitere-in-licee/">ISJ Sibiu</a></div></footer>
 </body>

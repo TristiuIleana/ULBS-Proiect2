@@ -13,6 +13,7 @@
 - D-021 · Ordinea opțiunilor și verificarea codurilor P38
 - D-022 · Comparabilitatea și limitele estimării P38
 - D-023 · Limitarea autentificării și verificarea gazdei de deploy P38
+- D-024 · Provizionarea administratorilor P38 prin bootstrap și invitații
 - D-003 · Visual identity and design tokens
 - D-004 · Salon schedule, split interleaving, waitlist locking and Mailpit
 - D-018 · Prag configurabil pentru modificarea rezervărilor
@@ -96,6 +97,17 @@
 - **Rule:** Loginurile public și Admin împart o limită de maximum 10 încercări per IP într-o fereastră de 15 minute de la prima încercare. Cererile care depășesc limita primesc HTTP 429 și antetul `Retry-After`. Workflow-ul de deploy verifică strict cheia gazdei SSH și o acceptă numai dacă este cunoscută în prealabil printr-un canal de încredere și configurată în `SSH_KNOWN_HOSTS`.
 - **Why:** Reduce încercările repetate de autentificare și protejează conexiunea de deploy împotriva unei gazde SSH neconfirmate.
 - **Evidence:** Planul de remediere și propunerea de decizie aprobate explicit de utilizator.
+- **Source:** user · confidence high
+
+---
+
+## D-024 · Provizionarea administratorilor P38 prin bootstrap și invitații
+- **Status:** approved
+- **Date:** 2026-12-11
+- **Confirmed:** 2026-12-11
+- **Rule:** La pornire, perechea `ADMIN_EMAIL` și `ADMIN_PASSWORD` creează sau actualizează administratorul configurat. Parolele se stochează cu scrypt, iar producția primește valorile din GitHub Secrets. Un administrator autentificat poate emite o invitație pentru o adresă exactă cu domeniul `admin.*`. Codul are o singură utilizare, expiră după 24 de ore și se păstrează ca hash. Înscrierea Admin validează și consumă invitația în tranzacția care creează contul și sesiunea. Înscrierea publică acordă rolul `user`.
+- **Why:** Administratorul inițial poate invita școli, iar alegerea domeniului adresei nu conferă singură acces administrativ.
+- **Evidence:** Planul P38 și propunerea D-024 aprobate explicit de utilizator pe 2026-12-11.
 - **Source:** user · confidence high
 
 ---
