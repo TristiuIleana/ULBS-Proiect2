@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { AdminPanelProps, ImportHistory } from './Admin';
 import { canonicalGrade, errorMessage, gradeLabel, searchText } from './api';
-import { Intro, Status } from './ui';
+import { Icon, Intro, Status } from './ui';
 
 interface ImportReport {
   records: number;
@@ -75,7 +75,7 @@ function AdminInvitation({ requestAdmin }: Pick<AdminPanelProps, 'requestAdmin'>
   }
 
   return <>
-    <button onClick={() => dialog.current?.showModal()}>Invită un administrator</button>
+    <button className="with-icon" onClick={() => dialog.current?.showModal()}><Icon name="invite" />Invită un administrator</button>
     <dialog ref={dialog} aria-labelledby="admin-invite-title" onCancel={event => {
       if (pending) event.preventDefault();
     }} onClose={() => {
@@ -208,16 +208,16 @@ export function AdminAverages({ catalog, history, pending, save, requestAdmin }:
   const importBusy = pending || checking;
   return <div className="admin-body">
     <Intro title="Medii și locuri">Consultă și actualizează oferta pe ani de admitere.</Intro>
-    <section className="panel stack">
-      <div className="panel-title"><h2>Oferte de admitere</h2>
-        <div className="controls">
+    <section className="panel stack admin-offers">
+      <div className="row"><h2 className="section-heading"><Icon name="list" />Oferte de admitere</h2>
+        <div className="controls admin-actions">
           <AdminInvitation requestAdmin={requestAdmin} />
-          <button disabled={pending} onClick={() => {
+          <button className="with-icon" disabled={pending} onClick={() => {
             setYearIssue('');
             setYearBeingAdded(Math.min(2100, (catalog.years.at(-1) ?? new Date().getFullYear()) + 1));
             yearDialog.current?.showModal();
-          }}>Adaugă an</button>
-          <button className="primary" disabled={pending} onClick={() => {
+          }}><Icon name="calendar" />Adaugă an</button>
+          <button className="primary with-icon" disabled={pending} onClick={() => {
             resetImport();
             if (importForm.current) {
               importForm.current.reset();
@@ -225,13 +225,13 @@ export function AdminAverages({ catalog, history, pending, save, requestAdmin }:
               field.value = yearFilter || String(catalog.years.at(-1));
             }
             importDialog.current?.showModal();
-          }}>Importă catalog anual</button>
+          }}><Icon name="upload" />Importă catalog anual</button>
         </div>
       </div>
       <div className="admin-filters">
-        <label>Caută în catalog <input type="search" value={query} disabled={pending}
+        <label><span className="with-icon"><Icon name="search" />Caută în catalog</span> <input type="search" value={query} disabled={pending}
           placeholder="Liceu, specializare sau cod" onChange={event => { setQuery(event.target.value); stopEditing(); }} /></label>
-        <label>Liceu <select value={schoolFilter} disabled={pending}
+        <label><span className="with-icon"><Icon name="filter" />Liceu</span> <select value={schoolFilter} disabled={pending}
           onChange={event => { setSchoolFilter(event.target.value); stopEditing(); }}>
           <option value="">Toate liceele</option>
           {catalog.schools.map(school => <option key={school.id} value={school.id}>{school.name}</option>)}
@@ -265,8 +265,8 @@ export function AdminAverages({ catalog, history, pending, save, requestAdmin }:
               <td>{active ? <form id="annual-result" className="controls" onSubmit={event => editResults(event, row.year, row.code)}>
                 <button className="primary" disabled={pending}>Salvează</button>
                 <button type="button" disabled={pending} onClick={stopEditing}>Anulează</button>
-              </form> : <button disabled={pending} aria-label={'Editează · ' + label}
-                onClick={() => { stopEditing(); setEditing(key); }}>Editează</button>}</td>
+              </form> : <button className="with-icon" disabled={pending} aria-label={'Editează · ' + label}
+                onClick={() => { stopEditing(); setEditing(key); }}><Icon name="edit" />Editează</button>}</td>
             </tr>;
           })}
         </tbody></table>

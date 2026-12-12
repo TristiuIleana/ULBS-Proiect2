@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, canonicalGrade, errorMessage, request } from './api';
 import type { Account, Catalog, Draft, Guide, Simulation } from './api';
-import { Intro, Margin, Status } from './ui';
+import { Icon, Intro, Margin, Status, ThresholdBadge } from './ui';
 
 export function Simulator({ catalog, draft, setDraft, user }: {
   catalog: Catalog; draft: Draft; setDraft: (draft: Draft) => void; user: Account | null
@@ -56,9 +56,10 @@ export function Simulator({ catalog, draft, setDraft, user }: {
   return <>
     <Intro title="Simulator de admitere">Ordonează opțiunile după preferință și vezi unde te-ai fi încadrat în fiecare dintre anii disponibili.</Intro>
     <div className="split">
-      <section className="panel stack">
-        <div className="panel-title"><h2>Lista ta de opțiuni</h2><a href="/">Adaugă din catalog</a></div>
-        <div>
+      <section className="panel stack simulator-options">
+        <div className="row"><h2 className="section-heading"><Icon name="list" />Lista ta de opțiuni</h2>
+          <a className="with-icon" href="/"><Icon name="plus" />Adaugă din catalog</a></div>
+        <div className="choice-list">
           {!draft.options.length && <p className="muted">Lista este goală. Adaugă o specializare din catalog.</p>}
           {draft.options.map((id, index) => {
             const option = options.get(id);
@@ -67,19 +68,24 @@ export function Simulator({ catalog, draft, setDraft, user }: {
               <div><strong>{option?.name ?? 'Specializare indisponibilă'}</strong>
                 {option && <p className="muted small">{schools.get(option.schoolId)}</p>}</div>
               <div className="controls">
-                <button aria-label={`Mută opțiunea ${index + 1} mai sus`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
-                <button aria-label={`Mută opțiunea ${index + 1} mai jos`} disabled={index === draft.options.length - 1} onClick={() => move(index, 1)}>↓</button>
+                <button className="with-icon" aria-label={`Mută opțiunea ${index + 1} mai sus`} disabled={index === 0}
+                  onClick={() => move(index, -1)}><Icon name="up" /></button>
+                <button className="with-icon" aria-label={`Mută opțiunea ${index + 1} mai jos`} disabled={index === draft.options.length - 1}
+                  onClick={() => move(index, 1)}><Icon name="down" /></button>
                 <button onClick={() => setDraft({ ...draft, options: draft.options.filter(optionId => optionId !== id) })}>Elimină</button>
               </div>
             </div>;
           })}
         </div>
-        <form className="row" onSubmit={simulate}>
+        <form className="row simulation-form" onSubmit={simulate}>
           <label>Media ta <input name="grade" value={draft.grade} inputMode="decimal" placeholder="8,40"
             required onChange={event => setDraft({ ...draft, grade: event.target.value })} /></label>
           <div className="controls">
-            <button className="primary" disabled={!draft.options.length || Boolean(pending)}>{pending === 'simulate' ? 'Se calculează…' : 'Simulează'}</button>
-            {user ? <button type="button" disabled={!draft.options.length || Boolean(pending)} onClick={() => void download()}>
+            <button className="primary with-icon" disabled={!draft.options.length || Boolean(pending)}>
+              <Icon name="calculate" />{pending === 'simulate' ? 'Se calculează…' : 'Simulează'}
+            </button>
+            {user ? <button className="with-icon" type="button" disabled={!draft.options.length || Boolean(pending)} onClick={() => void download()}>
+              <Icon name="download" />
               {pending === 'export' ? 'Se pregătește…' : 'Exportă PDF'}
             </button> : <a className="button-link" href="/cont">Intră în cont pentru export</a>}
           </div>
@@ -87,13 +93,13 @@ export function Simulator({ catalog, draft, setDraft, user }: {
         <Status error>{issue}</Status>
       </section>
       <aside className="stack">
-        <div className="notice"><p><strong>Estimare istorică</strong></p>
+        <div className="notice"><p className="with-icon"><Icon name="warning" /><strong>Estimare istorică</strong></p>
           <p className="small">Rezultatele nu garantează admiterea. Numărul de locuri, metodologia, departajarea și condițiile din anii de pandemie pot limita comparațiile.</p>
         </div>
         <section className="panel stack">
           <h2>Rezultate pe ani</h2>
           {!estimate && <Status>Completează lista și apasă „Simulează”.</Status>}
-          {estimate?.risky && <p className="warning small" role="status">Listă riscantă: în cel puțin un an, media nu depășește niciun prag comparabil.</p>}
+          {estimate?.risky && <p className="warning small with-icon" role="status"><Icon name="warning" />Listă riscantă: în cel puțin un an, media nu depășește niciun prag comparabil.</p>}
           {estimate && <div className="table-wrap">
             <table><thead><tr><th scope="col">An</th><th scope="col">Prima potrivire estimată</th></tr></thead>
               <tbody>{estimate.years.map(row => {
@@ -101,11 +107,13 @@ export function Simulator({ catalog, draft, setDraft, user }: {
                 return <tr key={row.year}><td>{row.year}</td><td>
                   {row.position !== null ? <>Poziția {row.position} · {match?.name ?? 'Specializare'}</> :
                     row.status === 'below' ? 'Nicio opțiune peste pragurile cunoscute' : 'Date comparabile insuficiente'}
-                  <br />
-                  {row.margin !== null ? <Margin value={row.margin} /> :
-                    <span className={`badge ${row.status === 'below' ? 'below' : 'uncertain'}`}>
-                      {row.status === 'below' ? 'Sub prag' : 'Incert'}</span>}
-                  {row.risky && <> <span className="badge uncertain">Listă riscantă</span></>}
+                  <div className="thresholds">
+                    {row.margin !== null ? <Margin value={row.margin} /> :
+                      <ThresholdBadge tone={row.status === 'below' ? 'below' : 'uncertain'}>
+                        {row.status === 'below' ? 'Sub prag' : 'Incert'}
+                      </ThresholdBadge>}
+                    {row.risky && <ThresholdBadge tone="uncertain">Listă riscantă</ThresholdBadge>}
+                  </div>
                   {row.earlierUnknown && <p className="muted small">Istoric incomplet pentru alte opțiuni.</p>}
                 </td></tr>;
               })}</tbody>

@@ -32,6 +32,10 @@ screens:
         mock: mocks/P38-pub-catalog.html
         desktop: screens/DS-P38-preview-catalog.desktop.light.png
         mobile: screens/DS-P38-preview-catalog.mobil.light.png
+        app_desktop: screens/DS-P38-app-catalog.desktop.light.png
+        app_mobile_dark: screens/DS-P38-app-catalog.mobil.dark.png
+        comparison_desktop: screens/DS-P38-app-comparison.desktop.light.png
+        comparison_mobile_dark: screens/DS-P38-app-comparison.mobil.dark.png
       liceu:
         mock: mocks/P38-pub-school-detail.html
         desktop: screens/DS-P38-preview-liceu.desktop.light.png
@@ -68,6 +72,7 @@ screens:
         route: /administrare
         app_desktop: screens/DS-P38-app-admin-medii.desktop.light.png
         app_mobile: screens/DS-P38-app-admin-medii.mobil.light.png
+        app_mobile_dark: screens/DS-P38-app-admin-medii.mobil.dark.png
         invite_desktop: screens/DS-P38-app-admin-invite.desktop.light.png
         invite_desktop_dark: screens/DS-P38-app-admin-invite.desktop.dark.png
         invite_mobile: screens/DS-P38-app-admin-invite.mobil.light.png

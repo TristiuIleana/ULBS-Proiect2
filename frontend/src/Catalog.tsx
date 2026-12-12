@@ -4,7 +4,7 @@ import type { FormEvent } from 'react';
 import { api, canonicalGrade, errorMessage, gradeLabel } from './api';
 import type { Catalog, Draft, Geocode, Series } from './api';
 import { SchoolMap } from './SchoolMap';
-import { Intro, Margin, Status } from './ui';
+import { Icon, Intro, Margin, Status } from './ui';
 
 type Props = {
   catalog: Catalog;
@@ -53,15 +53,18 @@ function Compare({ series, catalog }: { series: Series[]; catalog: Catalog }) {
     return <div className="metric">
       <h3><a href={schoolPath(id)}>{catalog.schools.find(item => item.id === id)?.name}</a></h3>
       {!offerings.length && <p className="muted small">Fără praguri în catalog.</p>}
-      {offerings.slice(0, 4).map(item => <div key={item.id} className="small">
-        {item.latest.name} · {gradeLabel(item.latestCutoff)} {item.cutoffYear !== null && <span className="muted">({item.cutoffYear})</span>}
+      {offerings.slice(0, 4).map(item => <div key={item.id} className="comparison-offer small">
+        <span>{item.latest.name}</span>
+        <span className="comparison-cutoff">{gradeLabel(item.latestCutoff)} {item.cutoffYear !== null && <span className="muted">({item.cutoffYear})</span>}</span>
       </div>)}
     </div>;
   }
   return <section className="panel stack">
-    <h2>Compară liceele</h2>
-    <div className="two">{selector('Primul liceu', first, setFirst)}{selector('Al doilea liceu', second, setSecond)}</div>
-    <div className="two">{school(first)}{school(second)}</div>
+    <h2 className="section-heading"><Icon name="compare" />Compară liceele</h2>
+    <div className="two comparison-schools">
+      <div>{selector('Primul liceu', first, setFirst)}{school(first)}</div>
+      <div>{selector('Al doilea liceu', second, setSecond)}{school(second)}</div>
+    </div>
   </section>;
 }
 
@@ -125,13 +128,13 @@ export function CatalogScreen({ catalog, draft, setDraft, addOption, navigate }:
     <form className="panel search" onSubmit={search}>
       <label>Media ta <input name="grade" value={draft.grade} inputMode="decimal" placeholder="8,40"
         required onChange={event => setDraft({ ...draft, grade: event.target.value })} /></label>
-      <label>Adresă pentru distanță <input name="address" value={draft.address} placeholder="Stradă, număr, localitate"
+      <label><span className="with-icon"><Icon name="pin" />Adresă pentru distanță</span> <input name="address" value={draft.address} placeholder="Stradă, număr, localitate"
         maxLength={400} onChange={event => setDraft({ ...draft, address: event.target.value })} /></label>
-      <label>Liceu <select aria-label="Liceu" value={schoolId} onChange={event => { setSchoolId(event.target.value); setLimit(8); }}>
+      <label><span className="with-icon"><Icon name="filter" />Liceu</span> <select aria-label="Liceu" value={schoolId} onChange={event => { setSchoolId(event.target.value); setLimit(8); }}>
         <option value="">Toate liceele</option>
         {catalog.schools.map(school => <option key={school.id} value={school.id}>{school.name}</option>)}
       </select></label>
-      <button className="primary">Arată rezultatele</button>
+      <button className="primary with-icon"><Icon name="search" />Arată rezultatele</button>
     </form>
     <Status error={Boolean(issue)}>{issue || added}</Status>
     <div className="split">
@@ -152,10 +155,12 @@ export function CatalogScreen({ catalog, draft, setDraft, addOption, navigate }:
                     distance !== undefined && distance.toLocaleString('ro', { maximumFractionDigits: 1 }) + ' km'
                   ].filter(Boolean).join(' · ')}</p>
                 </div>
-                <button type="button" disabled={selected || draft.options.length >= 150} onClick={() => {
+                <button className="with-icon" type="button" disabled={selected || draft.options.length >= 150} onClick={() => {
                   addOption(item.id);
                   setAdded('Specializarea a fost adăugată în simulator.');
-                }}>{selected ? 'În simulator' : '+ În simulator'}</button>
+                }}><Icon name={selected ? 'check' : 'plus'} /><span>
+                  {!selected && <span className="visually-hidden">{'+ '}</span>}În simulator
+                </span></button>
               </div>
               <div className="table-wrap">
                 <table><thead><tr><th scope="col">An</th><th scope="col">Ultima medie</th><th scope="col">Marjă</th><th scope="col">Locuri</th></tr></thead>
@@ -167,7 +172,7 @@ export function CatalogScreen({ catalog, draft, setDraft, addOption, navigate }:
                 </table>
               </div>
               {item.trend === null
-                ? <p className="result-meta warning">Istoric insuficient pentru comparație.</p>
+                ? <p className="result-meta warning with-icon"><Icon name="warning" />Istoric insuficient pentru comparație.</p>
                 : <p className="result-meta">Istoric: {gradeLabel(item.min)} – {gradeLabel(item.max)} · Tendință {new Decimal(item.trend).gt(0) ? '+' : ''}{gradeLabel(item.trend)}</p>}
             </article>;
           })}

@@ -28,6 +28,7 @@
 - PATTERN-021 · Include coordonatele editabile în cheia de cache a geocodării · candidate
 - PATTERN-022 · Verifică cheia gazdei SSH înainte de publicare · candidate
 - PATTERN-023 · Consumă invitația în tranzacția care acordă accesul · candidate
+- PATTERN-024 · Refolosește pictograme decorative în controalele cu text · candidate
 
 ### [Test database](patterns/test-database.md)
 - PATTERN-016 · Izolează testele PostgreSQL care simulează timpul · candidate
@@ -230,3 +231,11 @@
 - **Example:** [Înscrierea Admin P38](../../server/src/accounts.ts)
 - **Why:** O singură cerere concurentă poate valorifica invitația, iar un eșec la scriere permite reîncercarea.
 - **Source:** Implementarea D-024 · confidence high
+
+## PATTERN-024 · Refolosește pictograme decorative în controalele cu text
+- **Status:** candidate
+- **Use when:** Acțiunile, filtrele sau ecusoanele cu etichete text au nevoie de pictograme în mai multe ecrane P38.
+- **How:** Refolosește componenta SVG, folosește `currentColor` și ascunde pictograma din arborele de accesibilitate. Păstrează eticheta textuală a controlului.
+- **Example:** [Componente vizuale P38](../../frontend/src/ui.tsx)
+- **Why:** Controalele au un aspect uniform, iar cititoarele de ecran anunță eticheta o singură dată.
+- **Source:** Actualizarea vizuală P38 · confidence high
