@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, canonicalGrade, errorMessage, request } from './api';
 import type { Account, Catalog, Draft, Guide, Simulation } from './api';
-import { Icon, Intro, Margin, Status, ThresholdBadge } from './ui';
+import { Icon, Intro, Margin, PageHero, Status, ThresholdBadge } from './ui';
 
-export function Simulator({ catalog, draft, setDraft, user }: {
-  catalog: Catalog; draft: Draft; setDraft: (draft: Draft) => void; user: Account | null
+export function Simulator({ catalog, context, draft, setDraft, user }: {
+  catalog: Catalog; context: string; draft: Draft; setDraft: (draft: Draft) => void; user: Account | null
 }) {
   const [result, setResult] = useState<{ signature: string; estimate: Simulation } | null>(null);
   const [issue, setIssue] = useState('');
@@ -54,11 +54,12 @@ export function Simulator({ catalog, draft, setDraft, user }: {
   }
 
   return <>
-    <Intro title="Simulator de admitere">Ordonează opțiunile după preferință și vezi unde te-ai fi încadrat în fiecare dintre anii disponibili.</Intro>
+    <PageHero title="Simulator de admitere" icon="calculate" context={context}
+      description="Ordonează opțiunile după preferință și vezi unde te-ai fi încadrat în fiecare dintre anii disponibili." />
     <div className="split">
       <section className="panel stack simulator-options">
-        <div className="row"><h2 className="section-heading"><Icon name="list" />Lista ta de opțiuni</h2>
-          <a className="with-icon" href="/"><Icon name="plus" />Adaugă din catalog</a></div>
+        <div className="row card-heading"><h2 className="section-heading"><Icon name="list" />Lista ta de opțiuni</h2>
+          <a className="button-link with-icon" href="/"><Icon name="plus" />Adaugă din catalog</a></div>
         <div className="choice-list">
           {!draft.options.length && <p className="muted">Lista este goală. Adaugă o specializare din catalog.</p>}
           {draft.options.map((id, index) => {
@@ -72,13 +73,15 @@ export function Simulator({ catalog, draft, setDraft, user }: {
                   onClick={() => move(index, -1)}><Icon name="up" /></button>
                 <button className="with-icon" aria-label={`Mută opțiunea ${index + 1} mai jos`} disabled={index === draft.options.length - 1}
                   onClick={() => move(index, 1)}><Icon name="down" /></button>
-                <button onClick={() => setDraft({ ...draft, options: draft.options.filter(optionId => optionId !== id) })}>Elimină</button>
+                <button className="with-icon" onClick={() => setDraft({ ...draft, options: draft.options.filter(optionId => optionId !== id) })}>
+                  <Icon name="remove" />Elimină
+                </button>
               </div>
             </div>;
           })}
         </div>
         <form className="row simulation-form" onSubmit={simulate}>
-          <label>Media ta <input name="grade" value={draft.grade} inputMode="decimal" placeholder="8,40"
+          <label><span className="with-icon"><Icon name="calculate" />Media ta</span> <input name="grade" value={draft.grade} inputMode="decimal" placeholder="8,40"
             required onChange={event => setDraft({ ...draft, grade: event.target.value })} /></label>
           <div className="controls">
             <button className="primary with-icon" disabled={!draft.options.length || Boolean(pending)}>
@@ -96,8 +99,8 @@ export function Simulator({ catalog, draft, setDraft, user }: {
         <div className="notice"><p className="with-icon"><Icon name="warning" /><strong>Estimare istorică</strong></p>
           <p className="small">Rezultatele nu garantează admiterea. Numărul de locuri, metodologia, departajarea și condițiile din anii de pandemie pot limita comparațiile.</p>
         </div>
-        <section className="panel stack">
-          <h2>Rezultate pe ani</h2>
+        <section className="panel stack simulator-results">
+          <h2 className="section-heading card-heading"><Icon name="chart" />Rezultate pe ani</h2>
           {!estimate && <Status>Completează lista și apasă „Simulează”.</Status>}
           {estimate?.risky && <p className="warning small with-icon" role="status"><Icon name="warning" />Listă riscantă: în cel puțin un an, media nu depășește niciun prag comparabil.</p>}
           {estimate && <div className="table-wrap">

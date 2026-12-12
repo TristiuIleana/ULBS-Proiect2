@@ -19,6 +19,12 @@ const iconPaths = {
   down: 'M12 5v14m-6-6 6 6 6-6',
   equal: 'M5 9h14M5 15h14',
   warning: 'M12 4 2.5 20h19ZM12 10v4m0 3h.01',
+  school: 'M3 9 12 4l9 5M5 10v10m5-10v10m4-10v10m5-10v10M3 20h18',
+  book: 'M12 6v14m0-14c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z',
+  account: 'M4 20v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+  shield: 'M12 3 4 6v5c0 5 3 8 8 10 5-2 8-5 8-10V6ZM9 12l2 2 4-4',
+  chart: 'M4 4v16h16M8 16v-3m4 3V9m4 7V6',
+  remove: 'M5 12h14',
 };
 
 export function Icon({ name }: { name: keyof typeof iconPaths }) {
@@ -30,6 +36,22 @@ export function Icon({ name }: { name: keyof typeof iconPaths }) {
 
 export function Intro({ title, children }: { title: string; children: ReactNode }) {
   return <div className="intro"><h1>{title}</h1><p>{children}</p></div>;
+}
+
+export function PageHero({ title, context, description, icon, children }: {
+  title: string; context: string; description: string; icon: keyof typeof iconPaths; children?: ReactNode;
+}) {
+  return <header className="page-hero">
+    <div className="hero-intro">
+      <div>
+        <p className="hero-context with-icon"><Icon name={icon} />{context}</p>
+        <h1>{title}</h1>
+        <p className="hero-description">{description}</p>
+      </div>
+      <span className="hero-mark"><Icon name={icon} /></span>
+    </div>
+    {children}
+  </header>;
 }
 
 export function Status({ error, children }: { error?: boolean; children: ReactNode }) {

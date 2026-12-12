@@ -34,6 +34,7 @@ screens:
         mobile: screens/DS-P38-preview-catalog.mobil.light.png
         app_desktop: screens/DS-P38-app-catalog.desktop.light.png
         app_mobile_dark: screens/DS-P38-app-catalog.mobil.dark.png
+        app_narrow_light: screens/DS-P38-app-catalog.mobil-320.light.png
         comparison_desktop: screens/DS-P38-app-comparison.desktop.light.png
         comparison_mobile_dark: screens/DS-P38-app-comparison.mobil.dark.png
       liceu:

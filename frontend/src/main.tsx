@@ -6,15 +6,15 @@ import { api, errorMessage, initialDraft } from './api';
 import type { Account, Catalog, Draft } from './api';
 import { CatalogScreen, SchoolScreen } from './Catalog';
 import { AccountScreen, GuideScreen, Simulator } from './Screens';
-import { Intro, Status } from './ui';
+import { Icon, Intro, Status } from './ui';
 import './styles.css';
 
 const links = [
-  { path: '/', label: 'Catalog' },
-  { path: '/simulator', label: 'Simulator' },
-  { path: '/ghid', label: 'Ghid' },
-  { path: '/cont', label: 'Cont' }
-];
+  { path: '/', label: 'Catalog', icon: 'school' },
+  { path: '/simulator', label: 'Simulator', icon: 'calculate' },
+  { path: '/ghid', label: 'Ghid', icon: 'book' },
+  { path: '/cont', label: 'Cont', icon: 'account' }
+] as const;
 
 function schoolId(path: string) {
   try { return decodeURIComponent(path.slice('/liceu/'.length)); }
@@ -32,8 +32,13 @@ function App() {
   const [logoutIssue, setLogoutIssue] = useState('');
   const [leaving, setLeaving] = useState(false);
   const main = useRef<HTMLElement>(null);
-  const adminPanel = path === adminPaths.averages || path === adminPaths.schools;
+  const averagesPage = path === adminPaths.averages;
+  const adminPanel = averagesPage || path === adminPaths.schools;
   const adminRoute = adminPanel || path === adminPaths.login;
+  const catalogPage = path === '/' || path === '/explorare';
+  const simulatorPage = path === '/simulator';
+  const featurePage = catalogPage || simulatorPage || averagesPage;
+  const admissionContext = catalog ? `Repartizarea computerizată · ${catalog.years.join(', ')}` : '';
 
   const setUser = useCallback((account: Account | null, restoreDraft = true) => {
     updateUser(account);
@@ -129,11 +134,11 @@ function App() {
       <h1>Aplicația nu este disponibilă</h1><Status error>{issue}</Status>
       <div><button className="primary" onClick={() => setAttempt(value => value + 1)}>Încearcă din nou</button></div>
     </section>;
-    if (path === '/' || path === '/explorare') {
-      return <CatalogScreen catalog={catalog} draft={draft} setDraft={setDraft} addOption={addOption} navigate={navigate} />;
+    if (catalogPage) {
+      return <CatalogScreen catalog={catalog} context={admissionContext} draft={draft} setDraft={setDraft} addOption={addOption} navigate={navigate} />;
     }
     if (path.startsWith('/liceu/')) return <SchoolScreen catalog={catalog} id={schoolId(path)} draft={draft} addOption={addOption} />;
-    if (path === '/simulator') return <Simulator catalog={catalog} draft={draft} setDraft={setDraft} user={user} />;
+    if (simulatorPage) return <Simulator catalog={catalog} context={admissionContext} draft={draft} setDraft={setDraft} user={user} />;
     if (path === '/ghid') return <GuideScreen />;
     if (path === '/cont') return <AccountScreen user={user} setUser={setUser} draft={draft} setDraft={setDraft} />;
     if (adminRoute) return adminPanel && user?.role === 'admin'
@@ -145,22 +150,24 @@ function App() {
 
   const adminMenu = adminPanel && user?.role === 'admin';
   const menu = adminMenu ? [
-    { path: adminPaths.averages, label: 'Medii și locuri' },
-    { path: adminPaths.schools, label: 'Licee' }
-  ] : [...links, { path: user?.role === 'admin' ? adminPaths.averages : adminPaths.login, label: 'Admin' }];
-  return <div onClick={internalLink}>
+    { path: adminPaths.averages, label: 'Medii și locuri', icon: 'list' },
+    { path: adminPaths.schools, label: 'Licee', icon: 'school' }
+  ] as const : [...links, { path: user?.role === 'admin' ? adminPaths.averages : adminPaths.login, label: 'Admin', icon: 'shield' }] as const;
+  return <div className={featurePage ? 'admission-feature' : undefined} onClick={internalLink}>
     <a className="skip-link" href="#continut">Sari la conținut</a>
     <header className="top"><div className="wrap">
       <a className="brand" href="/"><span className="brand-mark" aria-hidden="true">SB</span>
         <span><strong>Admitere la liceu</strong><small>Județul Sibiu</small></span></a>
       <nav aria-label="Navigare principală">{menu.map(item => {
         const active = path === item.path || item.path === '/' && (path === '/explorare' || path.startsWith('/liceu/'));
-        return <a key={item.path} href={item.path} aria-current={active ? 'page' : undefined}>{item.label}</a>;
+        return <a key={item.path} href={item.path} aria-current={active ? 'page' : undefined}>
+          {featurePage && <Icon name={item.icon} />}{item.label}
+        </a>;
       })}{adminMenu && <button className="admin-nav-action" disabled={leaving} onClick={adminLogout}>Ieșire</button>}</nav>
     </div></header>
     <main id="continut" className="wrap" ref={main} tabIndex={-1}>
-      {adminRoute ? <p className={path === adminPaths.login ? 'prototype admin-login' : 'prototype'}>Administrare</p>
-        : catalog && <p className="prototype">Repartizarea computerizată · {catalog.years.join(', ')}</p>}
+      {!featurePage && (adminRoute ? <p className={path === adminPaths.login ? 'prototype admin-login' : 'prototype'}>Administrare</p>
+        : admissionContext && <p className="prototype">{admissionContext}</p>)}
       {adminMenu && <Status error>{logoutIssue}</Status>}
       {screen()}
     </main>

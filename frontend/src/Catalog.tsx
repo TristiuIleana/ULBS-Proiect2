@@ -4,10 +4,11 @@ import type { FormEvent } from 'react';
 import { api, canonicalGrade, errorMessage, gradeLabel } from './api';
 import type { Catalog, Draft, Geocode, Series } from './api';
 import { SchoolMap } from './SchoolMap';
-import { Icon, Intro, Margin, Status } from './ui';
+import { Icon, Intro, Margin, PageHero, Status } from './ui';
 
 type Props = {
   catalog: Catalog;
+  context: string;
   draft: Draft;
   setDraft: (draft: Draft) => void;
   addOption: (id: string) => void;
@@ -44,22 +45,22 @@ function Compare({ series, catalog }: { series: Series[]; catalog: Catalog }) {
   const [first, setFirst] = useState(catalog.schools[0]?.id ?? '');
   const [second, setSecond] = useState(catalog.schools[1]?.id ?? '');
   function selector(label: string, current: string, change: (id: string) => void) {
-    return <label>{label}<select aria-label={label} value={current} onChange={event => change(event.target.value)}>
+    return <label><span className="with-icon"><Icon name="school" />{label}</span><select aria-label={label} value={current} onChange={event => change(event.target.value)}>
       {catalog.schools.map(school => <option key={school.id} value={school.id}>{school.name}</option>)}
     </select></label>;
   }
   function school(id: string) {
     const offerings = series.filter(item => item.latest.schoolId === id);
-    return <div className="metric">
+    return <div className="comparison-school">
       <h3><a href={schoolPath(id)}>{catalog.schools.find(item => item.id === id)?.name}</a></h3>
       {!offerings.length && <p className="muted small">Fără praguri în catalog.</p>}
       {offerings.slice(0, 4).map(item => <div key={item.id} className="comparison-offer small">
         <span>{item.latest.name}</span>
-        <span className="comparison-cutoff">{gradeLabel(item.latestCutoff)} {item.cutoffYear !== null && <span className="muted">({item.cutoffYear})</span>}</span>
+        <span className="badge comparison-cutoff">{gradeLabel(item.latestCutoff)} {item.cutoffYear !== null && <span className="muted">({item.cutoffYear})</span>}</span>
       </div>)}
     </div>;
   }
-  return <section className="panel stack">
+  return <section className="panel stack comparison-panel">
     <h2 className="section-heading"><Icon name="compare" />Compară liceele</h2>
     <div className="two comparison-schools">
       <div>{selector('Primul liceu', first, setFirst)}{school(first)}</div>
@@ -68,7 +69,7 @@ function Compare({ series, catalog }: { series: Series[]; catalog: Catalog }) {
   </section>;
 }
 
-export function CatalogScreen({ catalog, draft, setDraft, addOption, navigate }: Props) {
+export function CatalogScreen({ catalog, context, draft, setDraft, addOption, navigate }: Props) {
   const [schoolId, setSchoolId] = useState('');
   const [limit, setLimit] = useState(8);
   const [series, setSeries] = useState<Series[]>([]);
@@ -122,24 +123,27 @@ export function CatalogScreen({ catalog, draft, setDraft, addOption, navigate }:
   const distanceNote = location?.location?.precision === 'street' ? 'Punct aproximativ la nivel de stradă.' :
     location?.location?.precision === 'locality' ? 'Punct aproximativ la nivel de localitate.' : '';
   return <>
-    <Intro title="Unde intru cu media mea?">
-      Compară mediile ultimilor admiși, vezi liceele din Sibiu pe hartă și adaugă specializările preferate în simulator.
-    </Intro>
-    <form className="panel search" onSubmit={search}>
-      <label>Media ta <input name="grade" value={draft.grade} inputMode="decimal" placeholder="8,40"
-        required onChange={event => setDraft({ ...draft, grade: event.target.value })} /></label>
-      <label><span className="with-icon"><Icon name="pin" />Adresă pentru distanță</span> <input name="address" value={draft.address} placeholder="Stradă, număr, localitate"
-        maxLength={400} onChange={event => setDraft({ ...draft, address: event.target.value })} /></label>
-      <label><span className="with-icon"><Icon name="filter" />Liceu</span> <select aria-label="Liceu" value={schoolId} onChange={event => { setSchoolId(event.target.value); setLimit(8); }}>
-        <option value="">Toate liceele</option>
-        {catalog.schools.map(school => <option key={school.id} value={school.id}>{school.name}</option>)}
-      </select></label>
-      <button className="primary with-icon"><Icon name="search" />Arată rezultatele</button>
-    </form>
+    <PageHero title="Unde intru cu media mea?" icon="school" context={context}
+      description="Compară mediile ultimilor admiși, vezi liceele din Sibiu pe hartă și adaugă specializările preferate în simulator.">
+      <form className="search" onSubmit={search}>
+        <label><span className="with-icon"><Icon name="calculate" />Media ta</span> <input name="grade" value={draft.grade}
+          inputMode="decimal" placeholder="8,40" required onChange={event => setDraft({ ...draft, grade: event.target.value })} /></label>
+        <label><span className="with-icon"><Icon name="pin" />Adresă pentru distanță</span> <input name="address" value={draft.address}
+          placeholder="Stradă, număr, localitate" maxLength={400} onChange={event => setDraft({ ...draft, address: event.target.value })} /></label>
+        <label><span className="with-icon"><Icon name="filter" />Liceu</span> <select aria-label="Liceu" value={schoolId}
+          onChange={event => { setSchoolId(event.target.value); setLimit(8); }}>
+          <option value="">Toate liceele</option>
+          {catalog.schools.map(school => <option key={school.id} value={school.id}>{school.name}</option>)}
+        </select></label>
+        <button className="primary with-icon"><Icon name="search" />Arată rezultatele</button>
+      </form>
+    </PageHero>
     <Status error={Boolean(issue)}>{issue || added}</Status>
     <div className="split">
       <section className="stack" aria-label="Specializări">
-        <div className="row"><h2>Specializări</h2><span className="muted small">{entries.length} rezultate · ordonate după ultimul prag publicat</span></div>
+        <div className="row results-heading"><h2 className="section-heading"><Icon name="list" />Specializări</h2>
+          <span className="muted small"><span className="badge">{entries.length} rezultate</span> · ordonate după ultimul prag publicat</span>
+        </div>
         <Status>{pending ? 'Se încarcă specializările…' : !issue && !entries.length ? 'Nu sunt specializări în catalog pentru selecția ta.' : ''}</Status>
         <div className="results" aria-busy={pending}>
           {entries.slice(0, limit).map(item => {
@@ -149,13 +153,13 @@ export function CatalogScreen({ catalog, draft, setDraft, addOption, navigate }:
               <div className="result-header">
                 <div>
                   <h3>{item.latest.name}</h3>
-                  <a href={schoolPath(item.latest.schoolId)}>{schoolNames.get(item.latest.schoolId)}</a>
-                  <p className="muted small">{[item.latest.profile, item.latest.language,
+                  <a className="with-icon" href={schoolPath(item.latest.schoolId)}><Icon name="school" />{schoolNames.get(item.latest.schoolId)}</a>
+                  <p><span className="badge result-details">{[item.latest.profile, item.latest.language,
                     item.latest.bilingual && 'bilingv ' + item.latest.bilingual,
                     distance !== undefined && distance.toLocaleString('ro', { maximumFractionDigits: 1 }) + ' km'
-                  ].filter(Boolean).join(' · ')}</p>
+                  ].filter(Boolean).join(' · ')}</span></p>
                 </div>
-                <button className="with-icon" type="button" disabled={selected || draft.options.length >= 150} onClick={() => {
+                <button className="with-icon result-action" type="button" disabled={selected || draft.options.length >= 150} onClick={() => {
                   addOption(item.id);
                   setAdded('Specializarea a fost adăugată în simulator.');
                 }}><Icon name={selected ? 'check' : 'plus'} /><span>
@@ -173,7 +177,7 @@ export function CatalogScreen({ catalog, draft, setDraft, addOption, navigate }:
               </div>
               {item.trend === null
                 ? <p className="result-meta warning with-icon"><Icon name="warning" />Istoric insuficient pentru comparație.</p>
-                : <p className="result-meta">Istoric: {gradeLabel(item.min)} – {gradeLabel(item.max)} · Tendință {new Decimal(item.trend).gt(0) ? '+' : ''}{gradeLabel(item.trend)}</p>}
+                : <p className="result-meta with-icon"><Icon name="chart" /><span>Istoric: {gradeLabel(item.min)} – {gradeLabel(item.max)} · Tendință {new Decimal(item.trend).gt(0) ? '+' : ''}{gradeLabel(item.trend)}</span></p>}
             </article>;
           })}
         </div>
@@ -181,7 +185,7 @@ export function CatalogScreen({ catalog, draft, setDraft, addOption, navigate }:
       </section>
       <aside className="stack" aria-label="Hartă și comparații">
         <section className="panel stack">
-          <h2>Harta liceelor</h2>
+          <h2 className="section-heading"><Icon name="pin" />Harta liceelor</h2>
           <SchoolMap schools={catalog.schools} location={location?.location ?? null} navigate={navigate} />
           <p className="map-legend muted small">{location?.matched
             ? `Distanțe în linie dreaptă de la ${query.address}. ${distanceNote}`

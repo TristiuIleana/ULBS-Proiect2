@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { AdminPanelProps, ImportHistory } from './Admin';
 import { canonicalGrade, errorMessage, gradeLabel, searchText } from './api';
-import { Icon, Intro, Status } from './ui';
+import { Icon, PageHero, Status } from './ui';
 
 interface ImportReport {
   records: number;
@@ -207,9 +207,10 @@ export function AdminAverages({ catalog, history, pending, save, requestAdmin }:
 
   const importBusy = pending || checking;
   return <div className="admin-body">
-    <Intro title="Medii și locuri">Consultă și actualizează oferta pe ani de admitere.</Intro>
+    <PageHero title="Medii și locuri" icon="shield" context="Administrare"
+      description="Consultă și actualizează oferta pe ani de admitere." />
     <section className="panel stack admin-offers">
-      <div className="row"><h2 className="section-heading"><Icon name="list" />Oferte de admitere</h2>
+      <div className="row card-heading"><h2 className="section-heading"><Icon name="list" />Oferte de admitere</h2>
         <div className="controls admin-actions">
           <AdminInvitation requestAdmin={requestAdmin} />
           <button className="with-icon" disabled={pending} onClick={() => {
@@ -236,13 +237,13 @@ export function AdminAverages({ catalog, history, pending, save, requestAdmin }:
           <option value="">Toate liceele</option>
           {catalog.schools.map(school => <option key={school.id} value={school.id}>{school.name}</option>)}
         </select></label>
-        <label>An <select value={yearFilter} disabled={pending}
+        <label><span className="with-icon"><Icon name="calendar" />An</span> <select value={yearFilter} disabled={pending}
           onChange={event => { setYearFilter(event.target.value); stopEditing(); }}>
           <option value="">Toți anii</option>
           {catalog.years.toReversed().map(year => <option key={year} value={year}>{year}</option>)}
         </select></label>
       </div>
-      <p className="muted small" role="status">{offerings.length} din {catalog.offerings.length} oferte</p>
+      <p className="offer-count" role="status"><span className="badge with-icon"><Icon name="list" />{offerings.length} din {catalog.offerings.length} oferte</span></p>
       <Status>{message}</Status>
       <Status error>{editIssue}</Status>
       <p className="admin-table-hint muted small">Derulează tabelul pentru a vedea mediile, locurile și acțiunile.</p>

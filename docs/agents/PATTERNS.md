@@ -29,6 +29,7 @@
 - PATTERN-022 · Verifică cheia gazdei SSH înainte de publicare · candidate
 - PATTERN-023 · Consumă invitația în tranzacția care acordă accesul · candidate
 - PATTERN-024 · Refolosește pictograme decorative în controalele cu text · candidate
+- PATTERN-025 · Grupează contextul și acțiunea principală în antetul paginii · candidate
 
 ### [Test database](patterns/test-database.md)
 - PATTERN-016 · Izolează testele PostgreSQL care simulează timpul · candidate
@@ -239,3 +240,11 @@
 - **Example:** [Componente vizuale P38](../../frontend/src/ui.tsx)
 - **Why:** Controalele au un aspect uniform, iar cititoarele de ecran anunță eticheta o singură dată.
 - **Source:** Actualizarea vizuală P38 · confidence high
+
+## PATTERN-025 · Grupează contextul și acțiunea principală în antetul paginii
+- **Status:** candidate
+- **Use when:** Formularul principal al unei pagini P38 folosește direct contextul din introducere.
+- **How:** Așază contextul, titlul și descrierea în același panou cu formularul. Păstrează ordinea câmpurilor în DOM și adaptează grila la lățimea ecranului.
+- **Example:** [Antetul și căutarea din catalog](../../frontend/src/Catalog.tsx)
+- **Why:** Elevul poate înțelege pagina și începe căutarea din aceeași zonă.
+- **Source:** Actualizarea de design P38 · confidence high

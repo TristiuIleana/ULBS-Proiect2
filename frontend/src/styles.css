@@ -37,10 +37,31 @@ button.with-icon { justify-content: center }
 nav { display: flex; gap: 4px; flex-wrap: wrap }
 nav a { padding: 8px 12px; text-decoration: none; color: var(--secondary); border-radius: 8px; font-size: .9rem; font-weight: 650 }
 nav a:hover, nav a[aria-current="page"] { color: var(--accent-active); background: var(--accent-soft) }
+.admission-feature .top { box-shadow: var(--card-shadow) }
+.admission-feature nav a { display: inline-flex; align-items: center; gap: 8px }
+.admission-feature nav a[aria-current="page"] { background: var(--accent-active); color: var(--on-accent) }
 main { padding-block: 40px 72px }
+.admission-feature main { padding-top: 24px }
 .prototype { color: var(--secondary); margin-bottom: 14px; font-size: .875rem }
 .intro { margin-bottom: 28px }
 .intro p { max-width: 64ch; color: var(--secondary); margin-top: 12px; font-size: 1.05rem }
+.page-hero {
+  display: grid; gap: 24px; min-width: 0; margin-bottom: 28px; padding: 28px;
+  border: 1px solid var(--border); border-top: 4px solid var(--accent); border-radius: 16px;
+  background: linear-gradient(110deg, var(--surface) 30%, var(--accent-soft)); box-shadow: var(--card-shadow);
+}
+.hero-intro { display: flex; justify-content: space-between; align-items: center; gap: 24px }
+.hero-context {
+  margin-bottom: 12px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-active); font-size: .875rem; font-weight: 700;
+}
+.hero-description { max-width: 64ch; margin-top: 12px; color: var(--secondary); font-size: 1.05rem }
+.hero-mark {
+  display: grid; flex: none; place-items: center; width: 88px; height: 88px; margin-inline: 16px;
+  border: 1px solid var(--border); border-radius: 16px; background: var(--surface);
+  color: var(--accent-active); box-shadow: var(--card-shadow);
+}
+.hero-mark .icon { width: 40px; height: 40px }
 .panel, .result, .notice { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: var(--card-shadow) }
 .panel { padding: 22px }
 .panel-title, .row, .result-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
@@ -48,8 +69,15 @@ main { padding-block: 40px 72px }
 .stack { display: grid; gap: 16px }
 .split { display: grid; align-items: start; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 24px }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }
-.search { display: grid; grid-template-columns: minmax(110px, .75fr) minmax(180px, 2fr) minmax(160px, 1fr) auto; gap: 16px; align-items: end; margin-bottom: 28px }
-.search, .simulator-options, .admin-offers { padding: 24px }
+.search {
+  display: grid; grid-template-columns: minmax(112px, .75fr) minmax(180px, 2fr) minmax(160px, 1fr) auto;
+  gap: 16px; align-items: end; padding: 20px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface); box-shadow: var(--card-shadow);
+}
+.search label, .admin-offers .admin-filters label, .simulation-form label { gap: 8px; min-width: 0 }
+.search label .icon, .admin-offers .admin-filters label .icon, .simulation-form label .icon { color: var(--accent-active) }
+.search :is(input, select, button) { min-height: 48px }
+.simulator-options, .simulator-results, .admin-offers, .comparison-panel { padding: 24px }
 label { display: grid; gap: 4px; color: var(--secondary); font-size: .875rem; font-weight: 650 }
 input, select, button { font: inherit; border: 1px solid var(--control-border); border-radius: 10px; min-height: 44px }
 input, select { min-width: 0; width: 100%; background: var(--surface); color: var(--text); padding: 8px 10px }
@@ -62,6 +90,7 @@ button:disabled { background: var(--background); color: var(--secondary); border
 .badge { display: inline-flex; align-items: center; font-size: .8rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-active); line-height: 1.5 }
 .margin-badge { gap: 4px; white-space: nowrap; font-weight: 650 }
 .margin-badge .icon { width: 12px; height: 12px }
+.admission-feature .margin-badge { gap: 6px; padding-block: 4px }
 .margin-badge strong { font-weight: 800 }
 .badge.above { color: var(--success); background: var(--success-soft) }
 .badge.uncertain { color: var(--warning); background: var(--warning-soft) }
@@ -69,11 +98,23 @@ button:disabled { background: var(--background); color: var(--secondary); border
 .warning { color: var(--warning) }
 .error { color: var(--error) }
 .small { font-size: .875rem }
-.result { padding: 20px 24px }
-.result-header { align-items: flex-start; margin-bottom: 12px }
+.result { padding: 0 0 16px }
+.result-header {
+  align-items: flex-start; margin-bottom: 12px; padding: 20px 24px; border-bottom: 1px solid var(--border);
+  border-radius: 15px 15px 0 0; background: linear-gradient(110deg, var(--accent-soft), var(--surface));
+}
 .result-header > div { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere }
-.result-header a { font-size: .875rem }
-.results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px }
+.result-header h3 { margin-bottom: 4px; font-size: 1.25rem }
+.result-header a { font-size: .875rem; font-weight: 650 }
+.result-details { margin-top: 8px; background: var(--surface); border: 1px solid var(--border) }
+.result-action { border-color: var(--accent); background: var(--surface) }
+.result > :is(.table-wrap, .result-meta) { margin-inline: 24px }
+.result > .table-wrap { border: 1px solid var(--border); border-radius: 8px }
+.result > .table-wrap th, .simulator-results th { background: var(--background) }
+.result > .table-wrap :is(th, td):first-child { padding-left: 12px }
+.results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px }
+.results-heading { align-items: baseline; gap: 8px 12px }
+.card-heading { padding-bottom: 16px; border-bottom: 1px solid var(--border) }
 .table-wrap { overflow-x: auto }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
 th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--border); font-size: .875rem }
@@ -83,14 +124,21 @@ tr:last-child td { border-bottom: 0 }
 .result-meta.warning { color: var(--warning) }
 .metric { padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--background); display: grid; gap: 4px }
 .metric strong { font-size: 1.15rem }
-.comparison-schools > div { display: grid; grid-template-rows: auto 1fr; gap: 8px; min-width: 0 }
-.comparison-schools .metric { align-content: start; overflow-wrap: anywhere }
+.comparison-panel { background: linear-gradient(var(--surface), var(--accent-soft)) }
+.comparison-schools > div {
+  display: grid; align-content: start; gap: 12px; min-width: 0; padding: 12px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+}
+.comparison-school { display: grid; gap: 4px; overflow-wrap: anywhere }
+.comparison-school h3 { border-top: 1px solid var(--border); padding-block: 12px 4px }
 .comparison-offer { display: grid; gap: 4px; padding-block: 8px; border-top: 1px solid var(--border) }
-.comparison-cutoff { font-weight: 650; font-variant-numeric: tabular-nums }
+.comparison-cutoff { justify-self: start; gap: 4px; font-weight: 750; font-variant-numeric: tabular-nums }
 .notice { padding: 12px 16px; border-left: 4px solid var(--warning); background: color-mix(in srgb, var(--warning-soft) 26%, var(--surface)) }
 .notice p + p { margin-top: 4px }
 .status-line:empty { display: none }
 .status-line { margin-bottom: 16px; color: var(--secondary) }
+.admission-feature .status-line { padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface) }
+.admission-feature .status-line.error { color: var(--error); border-color: var(--error); background: var(--error-soft) }
 #map { height: 300px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #F7F9FA; isolation: isolate; z-index: 0 }
 #map p { margin: 16px; max-width: 30ch }
 .map-legend { margin-top: 8px }
@@ -98,13 +146,17 @@ tr:last-child td { border-bottom: 0 }
 #map .school-pin:focus-visible { outline-offset: 3px }
 #map .map-place { color: var(--secondary); text-align: center; font: 550 11px/1.2 system-ui, sans-serif; text-shadow: 0 0 3px var(--surface), 0 0 2px var(--surface); white-space: nowrap }
 #map .map-place.major { color: var(--text); font-weight: 760; font-size: 13px }
-.choice { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding-block: 12px; border-bottom: 1px solid var(--border) }
-.choice:last-child { border-bottom: 0 }
-.choice-list { padding: 4px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--background) }
-.choice-list > p { padding-block: 12px }
+.choice {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+}
+.choice-list { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--background) }
 .choice > div { overflow-wrap: anywhere }
-.choice-index { display: grid; place-items: center; width: 32px; height: 32px; background: var(--accent-soft); color: var(--accent-active); border-radius: 8px; font-weight: 700 }
-.simulation-form { align-items: end; justify-content: start; gap: 12px 16px }
+.choice-index { display: grid; place-items: center; width: 32px; height: 32px; background: var(--accent-active); color: var(--on-accent); border-radius: 8px; font-weight: 700 }
+.simulation-form {
+  align-items: end; justify-content: start; gap: 12px 16px; padding: 16px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--accent-soft);
+}
 .thresholds { display: flex; flex-wrap: wrap; gap: 4px; margin-block: 4px }
 .controls { display: flex; gap: 6px; flex-wrap: wrap }
 .steps { margin: 0; padding-left: 24px; display: grid; gap: 18px }
@@ -122,26 +174,48 @@ footer { border-top: 1px solid var(--border); color: var(--secondary); padding-b
 @media (max-width: 620px) {
   .wrap { padding-inline: 14px } main { padding-top: 24px }
   .top .wrap { display: grid; align-items: start; gap: 8px; padding-block: 12px }
+  .admission-feature nav a > .icon, .hero-mark { display: none }
+  .admission-feature main { padding-top: 16px }
+  .page-hero { padding: 16px; gap: 16px; margin-bottom: 20px }
+  .hero-description { font-size: 1rem }
   nav a { padding: 6px 8px } .search, .two { grid-template-columns: 1fr }
-  .panel, .result, .search { padding: 16px } .choice { grid-template-columns: 32px minmax(0, 1fr) }
+  .panel, .search, .result-header { padding: 16px } .choice { grid-template-columns: 32px minmax(0, 1fr) }
+  .result > :is(.table-wrap, .result-meta) { margin-inline: 16px }
+  .result > .table-wrap :is(th, td):first-child { padding-left: 8px }
+  .result-action { width: 100% }
+  .choice-list, .simulation-form { padding: 8px }
   .choice .controls { grid-column: 2 } th, td { padding-inline: 5px }
+}
+@media (max-width: 360px) {
+  .admission-feature .top .wrap { padding-block: 8px }
+  .admission-feature nav { gap: 2px }
+  .admission-feature nav a { padding-inline: 4px }
+  .page-hero { gap: 12px }
+  .hero-context { margin-bottom: 8px }
+  .hero-description { margin-top: 8px; line-height: 1.45 }
+  .search { gap: 12px; padding: 12px }
+  .search label { gap: 4px }
+  .search :is(input, select, button) { min-height: 44px }
 }
 @media print { .top, footer, button, .prototype { display: none } body { background: white; color: black } }
 
 .admin-login { max-width: 520px; margin-inline: auto }
 .admin-body { display: grid; gap: 20px; min-width: 0 }
 .admin-body .intro, .admin-body .status-line { margin-bottom: 0 }
+.admin-body .page-hero { margin-bottom: 0 }
 .admin-body > *, .admin-body .panel, .admin-body .table-wrap { min-width: 0 }
 .admin-retry { margin-bottom: 16px }
 .admin-filters { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px }
 .admin-offers { gap: 20px }
-.admin-offers .admin-filters { padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--background) }
+.admin-offers .admin-filters { padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--accent-soft) }
 .admin-actions { gap: 8px }
+.offer-count .icon { width: 14px; height: 14px }
 .annual-scroll { max-height: 570px; overflow: auto }
 .admin-offers .annual-scroll { border: 1px solid var(--border); border-radius: 12px }
 .annual-table { min-width: 800px }
 .annual-table th { position: sticky; top: 0; z-index: 1; background: var(--surface) }
-.admin-offers .annual-table th { background: var(--background) }
+.admin-offers .annual-table th { background: var(--accent-soft); color: var(--accent-active) }
+.admin-offers .annual-table tbody tr:nth-child(even) { background: var(--background) }
 .annual-table :is(th, td):is(:nth-child(3), :nth-child(4)) { width: 25%; overflow-wrap: anywhere }
 .annual-table input { width: 8ch; min-width: 88px }
 .annual-table .controls { min-width: max-content }
@@ -160,5 +234,7 @@ footer { border-top: 1px solid var(--border); color: var(--secondary); padding-b
 @media (max-width: 900px) { .admin-table-hint { display: block } }
 @media (max-width: 620px) {
   .admin-filters { grid-template-columns: 1fr }
+  .admin-actions { width: 100% }
+  .admin-actions .primary { flex: 1 1 auto }
   .admin-nav-action { padding: 6px 8px }
 }
