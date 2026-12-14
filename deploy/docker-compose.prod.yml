@@ -3,3 +3,5 @@ services:
     environment:
       - ADMIN_EMAIL
       - ADMIN_PASSWORD
+      - P38_RESET_SMTP_URL
+      - P38_RESET_FROM

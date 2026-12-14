@@ -15,12 +15,18 @@ Din **Medii și locuri**, un administrator poate genera o invitație pentru o ad
 
 Autentificarea Admin este la `/administrare/autentificare`. În `/administrare` poți edita pragurile și locurile, înregistra un an și verifica un catalog JSON înainte de import. În `/administrare/licee` poți edita liceele, coordonatele și specializările, inclusiv mapările istorice.
 
+Formularul Admin precompletează adresa din `ADMIN_EMAIL` și permite completarea parolei de către managerul de parole al browserului. `ADMIN_EMAIL` trebuie să fie o adresă care poate fi afișată în formularul public.
+
+Pentru **Ai uitat parola?**, configurează împreună `P38_RESET_SMTP_URL` și `P38_RESET_FROM` în mediul serviciului `app` sau ca secrete GitHub Actions pentru producție. Folosește o adresă de expeditor autorizată de furnizor. Codul trimis prin e-mail expiră în 15 minute și poate fi folosit o singură dată. În dezvoltare, un serviciu Mailpit pe aceeași rețea Docker poate primi codul prin `smtp://mailpit:1025`. Accesează căsuța de test printr-un port expus doar pe loopback.
+
 Testele pornesc aplicația cu o schemă temporară în baza indicată de `DATABASE_URL`. Folosește o bază locală sau serviciul PostgreSQL din CI.
 
 ```bash
 npm ci
 npm run lint
 npm test
+npx playwright install chromium
+npm run test:browser
 python3 docs/agents/tools/ledger-lint.py
 ```
 

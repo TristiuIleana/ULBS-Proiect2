@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, canonicalGrade, errorMessage, request } from './api';
 import type { Account, Catalog, Draft, Guide, Simulation } from './api';
+import { PasswordChange, PasswordRecovery } from './AccountPassword';
 import { Icon, Intro, Margin, PageHero, Status, ThresholdBadge } from './ui';
 
 export function Simulator({ catalog, context, draft, setDraft, user }: {
@@ -161,6 +162,9 @@ export function AccountScreen({ user, setUser, draft, setDraft }: {
   draft: Draft; setDraft: (draft: Draft) => void
 }) {
   const [signup, setSignup] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordChanged, setPasswordChanged] = useState(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState({ text: '', error: false });
   async function authenticate(event: FormEvent<HTMLFormElement>) {
@@ -193,7 +197,12 @@ export function AccountScreen({ user, setUser, draft, setDraft }: {
   async function logout() {
     setPending(true);
     setMessage({ text: '', error: false });
-    try { await api('/logout', 'POST', {}); setUser(null); }
+    try {
+      await api('/logout', 'POST', {});
+      setChangingPassword(false);
+      setPasswordChanged(false);
+      setUser(null);
+    }
     catch (error) { setMessage({ text: errorMessage(error), error: true }); }
     finally { setPending(false); }
   }
@@ -213,9 +222,19 @@ export function AccountScreen({ user, setUser, draft, setDraft }: {
           <Status error={message.error}>{message.text}</Status>
         </form>
         <aside className="panel stack"><h2>Sesiunea ta</h2><p className="account-email">{user.email}</p>
-          <div><button disabled={pending} onClick={() => void logout()}>Ieși din cont</button></div>
+          <div className="controls">
+            <button disabled={pending} onClick={() => void logout()}>Ieși din cont</button>
+            {user.role === 'user' && !/@admin\./.test(user.email) && !changingPassword &&
+              <button type="button" onClick={() => { setPasswordChanged(false); setChangingPassword(true); }}>Schimbă parola</button>}
+          </div>
+          {changingPassword && <PasswordChange email={user.email} onCancel={() => setChangingPassword(false)}
+            onComplete={() => { setChangingPassword(false); setPasswordChanged(true); }} />}
+          <Status>{passwordChanged ? 'Parola a fost schimbată. Celelalte sesiuni au fost închise.' : ''}</Status>
         </aside>
-      </> : <form className="panel stack" key={String(signup)} onSubmit={authenticate}>
+      </> : recovering ? <PasswordRecovery onCancel={() => setRecovering(false)} onComplete={() => {
+        setRecovering(false);
+        setMessage({ text: 'Parola a fost resetată. Te poți autentifica acum.', error: false });
+      }} /> : <form className="panel stack" key={String(signup)} onSubmit={authenticate}>
         <h2>{signup ? 'Creează cont' : 'Autentificare'}</h2>
         <label>E-mail <input type="email" name="email" required autoComplete="email" maxLength={254} /></label>
         <label>Parolă <input type="password" name="password" required minLength={signup ? 12 : 1}
@@ -226,6 +245,8 @@ export function AccountScreen({ user, setUser, draft, setDraft }: {
           <button type="button" disabled={pending} onClick={() => { setSignup(value => !value); setMessage({ text: '', error: false }); }}>
             {signup ? 'Am deja cont' : 'Vreau să creez un cont'}
           </button>
+          {!signup && <button type="button" disabled={pending}
+            onClick={() => { setMessage({ text: '', error: false }); setRecovering(true); }}>Ai uitat parola?</button>}
         </div>
         <Status error={message.error}>{message.text}</Status>
       </form>}

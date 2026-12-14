@@ -46,13 +46,19 @@ jobs:
       - name: Build image
         run: docker build --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" --tag "$IMAGE" .
 
-      - name: Validate administrator configuration
+      - name: Validate account configuration
         env:
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          P38_RESET_SMTP_URL: ${{ secrets.P38_RESET_SMTP_URL }}
+          P38_RESET_FROM: ${{ secrets.P38_RESET_FROM }}
         run: |
           if [[ ( -n "$ADMIN_EMAIL" && -z "$ADMIN_PASSWORD" ) || ( -z "$ADMIN_EMAIL" && -n "$ADMIN_PASSWORD" ) ]]; then
             echo '::error::Configure ADMIN_EMAIL and ADMIN_PASSWORD together.'
+            exit 1
+          fi
+          if [[ ( -n "$P38_RESET_SMTP_URL" && -z "$P38_RESET_FROM" ) || ( -z "$P38_RESET_SMTP_URL" && -n "$P38_RESET_FROM" ) ]]; then
+            echo '::error::Configure P38_RESET_SMTP_URL and P38_RESET_FROM together.'
             exit 1
           fi
 
@@ -70,6 +76,8 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          P38_RESET_SMTP_URL: ${{ secrets.P38_RESET_SMTP_URL }}
+          P38_RESET_FROM: ${{ secrets.P38_RESET_FROM }}
         run: |
           set +x
           eval "$(ssh-agent -s)"
@@ -79,18 +87,21 @@ jobs:
             -o StrictHostKeyChecking=yes -o UpdateHostKeys=no
             -o GlobalKnownHostsFile=/dev/null -o "UserKnownHostsFile=$RUNNER_TEMP/p38_known_hosts"
             -l "$SSH_USER" -- "$SSH_HOST")
-          if [[ -z "$ADMIN_EMAIL" ]]; then
+          if [[ -z "$ADMIN_EMAIL" && -z "$P38_RESET_SMTP_URL" ]]; then
             ssh "${ssh_options[@]}" \
               'cd ~/app && docker compose -f docker-compose.prod.yml pull && docker compose -f docker-compose.prod.yml up -d'
           else
             {
-              printf '%s\0%s\0' "$ADMIN_EMAIL" "$ADMIN_PASSWORD"
+              printf '%s\0' "$ADMIN_EMAIL" "$ADMIN_PASSWORD" "$P38_RESET_SMTP_URL" "$P38_RESET_FROM"
               cat deploy/docker-compose.prod.yml
             } | ssh -T "${ssh_options[@]}" 'bash -c '"'"'
               set +x
               IFS= read -r -d "" ADMIN_EMAIL &&
               IFS= read -r -d "" ADMIN_PASSWORD &&
-              export ADMIN_EMAIL ADMIN_PASSWORD &&
+              IFS= read -r -d "" P38_RESET_SMTP_URL &&
+              IFS= read -r -d "" P38_RESET_FROM || exit 1
+              export ADMIN_EMAIL ADMIN_PASSWORD P38_RESET_SMTP_URL P38_RESET_FROM
+              [[ -n "$ADMIN_EMAIL" ]] || unset ADMIN_EMAIL ADMIN_PASSWORD
               cd ~/app &&
               docker compose -f docker-compose.prod.yml -f - up -d --pull always
             '"'"''

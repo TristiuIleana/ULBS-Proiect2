@@ -44,6 +44,10 @@ if (route === '/api/catalog') {
 if (route === '/api/guide') {
   assert.ok(typeof body?.title === 'string' && body.title.trim().length > 0, 'Guide title is missing');
 }
+if (route === '/api/admin/login-hint') {
+  assert.deepEqual(Object.keys(body), ['email'], 'Admin login hint must contain only the e-mail field');
+  assert.ok(body.email === null || typeof body.email === 'string', 'Admin login hint has an invalid value');
+}
 NODE
 }
 
@@ -76,13 +80,22 @@ if ! grep -Eq '<div[^>]*id="root"' "$response_file"; then
 fi
 printf 'OK /simulator\n'
 
-for admin_path in /administrare/autentificare /administrare /administrare/licee; do
-  expect_status "$admin_path" 200
+for page_path in /cont /administrare/autentificare /administrare /administrare/licee; do
+  expect_status "$page_path" 200
   if ! grep -Eq '<div[^>]*id="root"' "$response_file"; then
-    printf 'GET %s%s did not return the application HTML\n' "$base_url" "$admin_path" >&2
+    printf 'GET %s%s did not return the application HTML\n' "$base_url" "$page_path" >&2
     exit 1
   fi
-  printf 'OK %s\n' "$admin_path"
+  printf 'OK %s\n' "$page_path"
+done
+
+expect_status /api/admin/login-hint 200
+check_json /api/admin/login-hint
+printf 'OK /api/admin/login-hint\n'
+
+for password_path in /api/password-reset/request /api/password-reset/confirm /api/password-change; do
+  expect_status "$password_path" 400 --header 'Content-Type: application/json' --data '{}'
+  printf 'OK %s validates input\n' "$password_path"
 done
 
 expect_status /api/admin/catalog 401

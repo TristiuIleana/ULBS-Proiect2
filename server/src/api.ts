@@ -19,6 +19,10 @@ const optionsSchema = z.array(z.string().min(1).max(250)).max(150)
 const emailSchema = z.string().trim().toLowerCase().max(254).email();
 const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(200) });
 const registrationSchema = loginSchema.extend({ password: z.string().min(12).max(200) });
+const resetConfirmationSchema = registrationSchema.extend({
+  code: z.string().trim().toLowerCase().regex(/^[a-f0-9]{64}$/, 'Codul de resetare este invalid.')
+});
+const changePasswordSchema = registrationSchema.omit({ email: true }).extend({ currentPassword: loginSchema.shape.password });
 const adminEmailSchema = emailSchema.refine(email => /@admin\./.test(email),
   'Conturile de administrator necesită o adresă de e-mail cu @admin.');
 const invitationSchema = z.object({ email: adminEmailSchema });
@@ -137,6 +141,31 @@ export class ApiController {
     return { user: null };
   }
 
+  @Post('password-reset/request')
+  @HttpCode(202)
+  async requestPasswordReset(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    this.accounts.limitLogin(request, response, 'reset');
+    const { email } = validate(loginSchema.pick({ email: true }), body);
+    await this.accounts.requestPasswordReset(email);
+    return { accepted: true };
+  }
+
+  @Post('password-reset/confirm')
+  @HttpCode(204)
+  async resetPassword(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    this.accounts.limitLogin(request, response, 'confirm');
+    const { email, code, password } = validate(resetConfirmationSchema, body);
+    await this.accounts.resetPassword(email, code, password);
+  }
+
+  @Post('password-change')
+  @HttpCode(204)
+  async changePassword(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    this.accounts.limitLogin(request, response, 'change');
+    const { currentPassword, password } = validate(changePasswordSchema, body);
+    await this.accounts.changePassword(request, currentPassword, password);
+  }
+
   @Put('profile')
   async saveProfile(@Req() request: Request, @Body() body: unknown) {
     const user = await this.accounts.require(request);
@@ -148,6 +177,11 @@ export class ApiController {
   async adminHistory(@Req() request: Request) {
     await this.accounts.require(request, true);
     return this.db.adminHistory();
+  }
+
+  @Get('admin/login-hint')
+  adminLoginHint() {
+    return this.accounts.adminLoginHint();
   }
 
   @Post('admin/login')

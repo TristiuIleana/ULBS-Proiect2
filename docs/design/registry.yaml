@@ -55,6 +55,11 @@ screens:
         mock: mocks/P38-pub-account.html
         desktop: screens/DS-P38-preview-cont.desktop.light.png
         mobile: screens/DS-P38-preview-cont.mobil.light.png
+        recovery_desktop: screens/DS-P38-app-cont-recuperare.desktop.light.png
+        recovery_mobile_dark: screens/DS-P38-app-cont-recuperare.mobil.dark.png
+        recovery_code_desktop: screens/DS-P38-app-cont-cod.desktop.light.png
+        password_change_desktop: screens/DS-P38-app-cont-schimbare.desktop.light.png
+        password_change_mobile_dark: screens/DS-P38-app-cont-schimbare.mobil.dark.png
       login:
         mock: mocks/P38-adm-login.html
         desktop: screens/DS-P38-preview-login.desktop.light.png
@@ -62,6 +67,8 @@ screens:
         route: /administrare/autentificare
         app_desktop: screens/DS-P38-app-admin-login.desktop.light.png
         app_mobile: screens/DS-P38-app-admin-login.mobil.light.png
+        prefill_desktop: screens/DS-P38-app-admin-prefill.desktop.light.png
+        prefill_mobile_dark: screens/DS-P38-app-admin-prefill.mobil.dark.png
         register_desktop: screens/DS-P38-app-admin-register.desktop.light.png
         register_desktop_dark: screens/DS-P38-app-admin-register.desktop.dark.png
         register_mobile: screens/DS-P38-app-admin-register.mobil.light.png

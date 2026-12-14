@@ -49,6 +49,15 @@ export function AdminLogin({ onLogin }: { onLogin: (user: Account) => void }) {
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [issue, setIssue] = useState('');
+  const [adminEmail, setAdminEmail] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api<{ email: string | null }>('/admin/login-hint', 'GET', undefined, controller.signal)
+      .then(({ email }) => setAdminEmail(email ?? ''))
+      .catch(() => { /* The login form can still be filled manually. */ });
+    return () => controller.abort();
+  }, []);
 
   function changeMode(createAccount: boolean) {
     setSignup(createAccount);
@@ -67,7 +76,7 @@ export function AdminLogin({ onLogin }: { onLogin: (user: Account) => void }) {
         email: values.get('email'), password: values.get('password'),
         ...(signup ? { code: values.get('code') } : {})
       });
-      form.reset();
+      if (signup) form.reset();
       onLogin(session.user);
     } catch (error) {
       setIssue(errorMessage(error));
@@ -86,7 +95,8 @@ export function AdminLogin({ onLogin }: { onLogin: (user: Account) => void }) {
           disabled={pending} onClick={() => changeMode(true)}>Creează cont</button>
       </div>
       <form className="stack" key={String(signup)} onSubmit={submit}>
-        <label>E-mail <input type="email" name="email" autoComplete="username" required maxLength={254} /></label>
+        <label>E-mail <input type="email" name="email" autoComplete="username" required maxLength={254}
+          defaultValue={signup ? '' : adminEmail} /></label>
         {signup && <label>Cod de invitație <input name="code" autoComplete="off" autoCapitalize="none"
           spellCheck={false} required /></label>}
         <label>Parolă <input type={showPassword ? 'text' : 'password'} name="password"

@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { ApiController } from './api';
 import { Accounts } from './accounts';
 import { Database } from './database';
+import { PasswordResetMail } from './password-reset-mail';
 
 const frontend = resolve('dist/web');
 
@@ -21,7 +22,7 @@ class WebController {
 
 @Module({
   controllers: [ApiController, WebController],
-  providers: [Database, Accounts]
+  providers: [Database, Accounts, PasswordResetMail]
 })
 class AppModule {}
 

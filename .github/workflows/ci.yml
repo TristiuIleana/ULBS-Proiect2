@@ -45,6 +45,12 @@ jobs:
         env:
           DATABASE_URL: postgresql://p38@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/p38_test
 
+      - name: Install Chromium for browser tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Test account forms in Chromium
+        run: npm run test:browser
+
       - name: Validate ledger
         run: python3 docs/agents/tools/ledger-lint.py
 

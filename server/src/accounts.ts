@@ -1,14 +1,17 @@
-import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { Request, Response } from 'express';
 import type { PoolClient } from 'pg';
 import { Database } from './database';
 import { LoginLimit } from './login-limit';
+import { PasswordResetMail } from './password-reset-mail';
 
 const derive = promisify(scrypt);
 const cookieName = 'p38_session';
 const sessionLifetime = 7 * 24 * 60 * 60 * 1000;
+const adminDomain = /@admin\./;
+const invalidReset = 'Codul de resetare este invalid sau a expirat.';
 
 interface Account {
   id: string;
@@ -47,8 +50,14 @@ function sessionToken(request: Request) {
 @Injectable()
 export class Accounts {
   private readonly loginLimit = new LoginLimit();
+  private readonly passwordLimit = new LoginLimit();
+  private readonly logger = new Logger(Accounts.name);
 
-  constructor(private readonly db: Database) {}
+  constructor(private readonly db: Database, private readonly resetMail: PasswordResetMail) {}
+
+  adminLoginHint() {
+    return { email: process.env.ADMIN_EMAIL?.trim().toLowerCase() || null };
+  }
 
   async register(email: string, password: string) {
     const result = await this.db.query<AccountRecord>(`
@@ -98,12 +107,73 @@ export class Accounts {
     return user;
   }
 
-  limitLogin(request: Request, response: Response) {
-    const retryAfter = this.loginLimit.retryAfter(request.ip ?? request.socket.remoteAddress ?? '');
+  limitLogin(request: Request, response: Response, action?: 'reset' | 'confirm' | 'change') {
+    const ip = request.ip ?? request.socket.remoteAddress ?? '';
+    const retryAfter = action ? this.passwordLimit.retryAfter(`${action}:${ip}`) : this.loginLimit.retryAfter(ip);
     if (retryAfter === 0) return;
     response.setHeader('Retry-After', String(retryAfter));
     throw new HttpException('Prea multe încercări de autentificare. Încearcă din nou mai târziu.',
       HttpStatus.TOO_MANY_REQUESTS);
+  }
+
+  async requestPasswordReset(email: string) {
+    this.resetMail.requireConfigured();
+    const code = randomBytes(32).toString('hex');
+    const tokenHash = hashToken(code);
+    const { rows: [reset] } = await this.db.query<{ user_id: string }>(`
+      INSERT INTO p38_password_resets (user_id, token_hash, expires_at)
+      SELECT id, $2, clock_timestamp() + interval '15 minutes'
+      FROM p38_users WHERE email=$1 AND role='user' AND email NOT LIKE '%@admin.%'
+      FOR UPDATE
+      ON CONFLICT (user_id) DO UPDATE SET token_hash=excluded.token_hash, expires_at=excluded.expires_at
+      WHERE p38_password_resets.expires_at <= clock_timestamp() + interval '14 minutes'
+      RETURNING user_id
+    `, [email, tokenHash]);
+    if (reset) {
+      // SMTP latency stays outside the response so every address receives the same acknowledgement.
+      void this.resetMail.send(email, code).catch(async () => {
+        this.logger.warn('Trimiterea codului de resetare prin SMTP a eșuat.');
+        await this.db.query('DELETE FROM p38_password_resets WHERE user_id=$1 AND token_hash=$2',
+          [reset.user_id, tokenHash]).catch(() => this.logger.warn('Codul de resetare nu a putut fi revocat.'));
+      });
+    }
+  }
+
+  async resetPassword(email: string, code: string, password: string) {
+    await this.db.transaction(async client => {
+      const { rows: [account] } = await client.query<{ id: string }>(`
+        SELECT id FROM p38_users WHERE email=$1 AND role='user' AND email NOT LIKE '%@admin.%' FOR UPDATE
+      `, [email]);
+      if (!account) throw new BadRequestException(invalidReset);
+      const consumed = await client.query(`
+        DELETE FROM p38_password_resets WHERE user_id=$1 AND token_hash=$2 AND expires_at>clock_timestamp()
+      `, [account.id, hashToken(code)]);
+      if (!consumed.rowCount) throw new BadRequestException(invalidReset);
+      await client.query('UPDATE p38_users SET password_hash=$2 WHERE id=$1', [account.id, await passwordHash(password)]);
+      await client.query('DELETE FROM p38_sessions WHERE user_id=$1', [account.id]);
+    });
+  }
+
+  async changePassword(request: Request, currentPassword: string, password: string) {
+    const user = await this.require(request);
+    const tokenHash = hashToken(sessionToken(request)!);
+    await this.db.transaction(async client => {
+      const { rows: [account] } = await client.query<Pick<AccountRecord, 'role' | 'email' | 'password_hash'>>(
+        'SELECT role, email, password_hash FROM p38_users WHERE id=$1 FOR UPDATE', [user.id]);
+      const session = await client.query(`
+        SELECT 1 FROM p38_sessions WHERE user_id=$1 AND token_hash=$2 AND expires_at>clock_timestamp() FOR UPDATE
+      `, [user.id, tokenHash]);
+      if (!session.rowCount) throw new UnauthorizedException('Autentifică-te pentru a continua.');
+      if (account.role !== 'user' || adminDomain.test(account.email)) {
+        throw new ForbiddenException('Această opțiune este disponibilă pentru conturile de elev.');
+      }
+      if (!await verifyPassword(currentPassword, account.password_hash)) {
+        throw new UnauthorizedException('Parola actuală este incorectă.');
+      }
+      await client.query('UPDATE p38_users SET password_hash=$2 WHERE id=$1', [user.id, await passwordHash(password)]);
+      await client.query('DELETE FROM p38_password_resets WHERE user_id=$1', [user.id]);
+      await client.query('DELETE FROM p38_sessions WHERE user_id=$1 AND token_hash<>$2', [user.id, tokenHash]);
+    });
   }
 
   async current(request: Request): Promise<Account | null> {
@@ -191,6 +261,7 @@ export class Accounts {
       if (account.role === 'admin' && await verifyPassword(password, account.password_hash)) return;
       await client.query("UPDATE p38_users SET role='admin', password_hash=$2 WHERE id=$1",
         [account.id, await passwordHash(password)]);
+      await client.query('DELETE FROM p38_password_resets WHERE user_id=$1', [account.id]);
       await client.query('DELETE FROM p38_sessions WHERE user_id=$1', [account.id]);
     });
   }

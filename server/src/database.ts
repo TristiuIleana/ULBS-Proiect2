@@ -179,6 +179,18 @@ export class Database implements OnModuleDestroy {
         await client.query(invitationMigration);
         await client.query('INSERT INTO p38_migrations(version) VALUES (3)');
       }
+      const passwordResetsApplied = await client.query('SELECT 1 FROM p38_migrations WHERE version=4');
+      if (!passwordResetsApplied.rowCount) {
+        await client.query(`
+          CREATE TABLE p38_password_resets (
+            user_id uuid PRIMARY KEY REFERENCES p38_users(id) ON DELETE CASCADE,
+            token_hash text NOT NULL,
+            expires_at timestamptz NOT NULL
+          );
+          CREATE INDEX p38_session_user ON p38_sessions(user_id);
+          INSERT INTO p38_migrations(version) VALUES (4);
+        `);
+      }
       const seeded = await client.query("SELECT 1 FROM p38_imports WHERE origin='bundled' LIMIT 1");
       if (!seeded.rowCount) await this.writeCatalog(client, catalog.data, null);
     });
