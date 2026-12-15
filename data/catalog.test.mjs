@@ -22,14 +22,20 @@ test("2024 ISJ report recovers all 73 rows, including wrapped bilingual codes", 
 
 test("year parsers preserve null cutoffs, decimal text and invalid row evidence", async () => {
   const current = JSON.parse(await fixture("2026-ministry.json"));
-  const result = parseMinistryReport(2026, [...current, { c: "invalid" }]);
+  const rejected = { c: "invalid-code-118", sp: "Specializare din rândul respins" };
+  const result = parseMinistryReport(2026, [...current, rejected]);
   assert.equal(result.rows.length, 117);
   assert.equal(result.rows.find((row) => row.code === "441").cutoff, null);
   assert.equal(result.rows.find((row) => row.code === "114").cutoff, "8.95");
-  assert.match(result.warnings[0], /2026.*118.*invalid/);
-  const old = parse2024((await fixture("2024-isj.txt")).replace("Informatică/ROM/113", "INCOMPLET"));
+  assert.equal(result.warnings.length, 1);
+  assert.match(result.warnings[0], /^2026 rând 118: /);
+  assert.ok(result.warnings[0].endsWith(JSON.stringify(rejected)));
+  const rejectedCode = "RAND-RESPINS-113";
+  const old = parse2024((await fixture("2024-isj.txt")).replace("Informatică/ROM/113", rejectedCode));
   assert.equal(old.rows.length, 72);
-  assert.match(old.warnings[0], /2024.*pagina 1.*113|2024.*pagina 1/);
+  assert.equal(old.warnings.length, 1);
+  assert.match(old.warnings[0], /^2024 pagina 1: /);
+  assert.ok(old.warnings[0].includes(rejectedCode));
 });
 
 test("mappings handle code and typography changes, explicit rename, bilingual and split cases", () => {

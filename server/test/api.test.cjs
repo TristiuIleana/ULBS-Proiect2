@@ -1,18 +1,26 @@
 const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
 const { URL } = require('node:url');
-const { after, before, test } = require('node:test');
+const { after, afterEach, before, beforeEach, test } = require('node:test');
 const { Pool } = require('pg');
 const { createApplication } = require('../../dist/main');
 
-const schema = `p38_test_${randomBytes(8).toString('hex')}`;
 const initialUrl = process.env.DATABASE_URL;
 const adminPassword = randomBytes(22).toString('hex');
+const annualCatalog = {
+  years: [2027],
+  schools: [{ id: 'test-school', name: 'Liceu de test', address: '', latitude: null, longitude: null }],
+  offerings: [{
+    year: 2027, code: 'example-code', schoolId: 'test-school', seriesId: 'example-series',
+    profile: '', name: 'Specializare de test', language: 'română', seats: 24, cutoff: '8.399', comparable: true
+  }],
+  sources: [],
+  warnings: ['Un rând de test necesită verificare.']
+};
+let schema;
 let base;
 let pool;
 let app;
-let memberCookie;
-let adminCookie;
 
 async function start() {
   app = await createApplication();
@@ -25,6 +33,32 @@ async function request(path, method = 'GET', body, cookie, extraHeaders) {
   if (cookie) headers.cookie = cookie;
   if (body !== undefined) headers['content-type'] = 'application/json';
   return fetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+}
+
+async function loginAsAdmin(path = '/api/admin/login') {
+  const response = await request(path, 'POST', { email: 'administrator@example.test', password: adminPassword });
+  assert.equal(response.status, 200);
+  return response.headers.get('set-cookie').split(';')[0];
+}
+
+async function assertImportRollsBack(data, adminCookie) {
+  const state = async () => {
+    const years = [data.years];
+    const schoolIds = [data.schools.map(({ id }) => id)];
+    const results = await Promise.all([
+      pool.query(`SELECT * FROM "${schema}".p38_admission_years WHERE year = ANY($1) ORDER BY year`, years),
+      pool.query(`SELECT * FROM "${schema}".p38_schools WHERE id = ANY($1) ORDER BY id`, schoolIds),
+      // The public catalog joins offers with their mappings. A partially written offer could be invisible there.
+      pool.query(`SELECT * FROM "${schema}".p38_offerings WHERE year = ANY($1) ORDER BY year, code`, years),
+      pool.query(`SELECT * FROM "${schema}".p38_mappings WHERE year = ANY($1) ORDER BY year, code`, years),
+      pool.query(`SELECT * FROM "${schema}".p38_imports WHERE years && $1::integer[] ORDER BY id`, years)
+    ]);
+    return results.map(({ rows }) => rows);
+  };
+  const before = await state();
+  const response = await request('/api/admin/import', 'POST', data, adminCookie);
+  assert.equal(response.status, 409);
+  assert.deepEqual(await state(), before, 'a mapping conflict must roll back earlier import writes');
 }
 
 async function firstPageText(pdf) {
@@ -43,6 +77,10 @@ async function firstPageText(pdf) {
 before(async () => {
   assert.ok(initialUrl, 'DATABASE_URL must point to a PostgreSQL test database');
   pool = new Pool({ connectionString: initialUrl });
+});
+
+beforeEach(async () => {
+  schema = `p38_test_${randomBytes(8).toString('hex')}`;
   await pool.query(`CREATE SCHEMA "${schema}"`);
   const testUrl = new URL(initialUrl);
   testUrl.searchParams.set('options', `-c search_path=${schema}`);
@@ -52,12 +90,18 @@ before(async () => {
   await start();
 });
 
-after(async () => {
-  await app?.close();
-  if (pool) {
-    await pool.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
-    await pool.end();
+afterEach(async () => {
+  try {
+    await app?.close();
+  } finally {
+    app = undefined;
+    if (schema) await pool.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+    schema = undefined;
   }
+});
+
+after(async () => {
+  await pool?.end();
 });
 
 test('migrates PostgreSQL, loads the official catalog for three years and separates API 404s', async () => {
@@ -99,6 +143,15 @@ test('returns a cached local location and distances for a known school address',
   assert.deepEqual(second, first);
   const cache = await pool.query(`SELECT count(*)::int AS size FROM "${schema}".p38_address_cache`);
   assert.equal(cache.rows[0].size, 1);
+  const cachedLocation = await pool.query(`
+    UPDATE "${schema}".p38_address_cache SET latitude = latitude + 0.01
+    RETURNING latitude, longitude, precision
+  `);
+  assert.equal(cachedLocation.rowCount, 1);
+  assert.notDeepEqual(cachedLocation.rows[0], first.location);
+  const hit = await request('/api/geocode', 'POST', body);
+  assert.equal(hit.status, 200);
+  assert.deepEqual((await hit.json()).location, cachedLocation.rows[0], 'a cache hit must return the persisted location');
 });
 
 test('distinguishes official school points from a street and locality approximation', async () => {
@@ -117,10 +170,9 @@ test('validates access roles and persists the 8.40 grade and ordered choices acr
     email: 'member@example.test', password: randomBytes(22).toString('hex')
   });
   assert.equal(registered.status, 201);
-  const [cookie, ...attributes] = registered.headers.get('set-cookie').split('; ');
+  const [memberCookie, ...attributes] = registered.headers.get('set-cookie').split('; ');
   assert.ok(attributes.includes('HttpOnly'));
   assert.ok(attributes.includes('SameSite=Lax'));
-  memberCookie = cookie;
   assert.equal((await request('/api/admin/history', 'GET', undefined, memberCookie)).status, 403);
   const address = 'Strada Exemplu 12, Sibiu';
   const options = ['2024:130', '2024:113'];
@@ -153,22 +205,18 @@ test('validates access roles and persists the 8.40 grade and ordered choices acr
 });
 
 test('administrator imports a year atomically and edits a mapping with an audit history', async () => {
-  const login = await request('/api/login', 'POST', { email: 'administrator@example.test', password: adminPassword });
-  assert.equal(login.status, 200);
-  adminCookie = login.headers.get('set-cookie').split(';')[0];
-  const data = {
-    years: [2027],
-    schools: [{ id: 'test-school', name: 'Liceu de test', address: '', latitude: null, longitude: null }],
-    offerings: [{
-      year: 2027, code: 'example-code', schoolId: 'test-school', seriesId: 'example-series',
-      profile: '', name: 'Specializare de test', language: 'română', seats: 24, cutoff: '8.399', comparable: true
-    }],
-    sources: [],
-    warnings: ['Un rând de test necesită verificare.']
-  };
-  const imported = await request('/api/admin/import', 'POST', data, adminCookie);
+  const adminCookie = await loginAsAdmin('/api/login');
+  const imported = await request('/api/admin/import', 'POST', annualCatalog, adminCookie);
   assert.equal(imported.status, 201);
   assert.equal((await imported.json()).records, 1);
+  const newSchool = { ...annualCatalog.schools[0], id: 'school-from-failed-import' };
+  const conflict = { ...annualCatalog.offerings[0], code: 'conflicting-code', schoolId: newSchool.id };
+  await assertImportRollsBack({
+    ...annualCatalog,
+    years: [2027, 2028],
+    schools: [newSchool],
+    offerings: [conflict, { ...conflict, year: 2028 }]
+  }, adminCookie);
   const update = await request('/api/admin/mappings/2027/example-code', 'PATCH',
     { seriesId: 'edited-series', comparable: true }, adminCookie);
   assert.equal(update.status, 200);
@@ -179,7 +227,7 @@ test('administrator imports a year atomically and edits a mapping with an audit 
   assert.equal(history.mappings[0].previous_series, 'example-series');
   assert.equal(history.mappings[0].next_series, 'edited-series');
   assert.equal(history.imports.filter((entry) => entry.origin === 'bundled').length, 1);
-  assert.equal(history.imports[0].warnings[0], data.warnings[0]);
+  assert.equal(history.imports[0].warnings[0], annualCatalog.warnings[0]);
 });
 
 test('requires an administrator session on the dedicated login and catalog writes', async () => {
@@ -212,10 +260,11 @@ test('requires an administrator session on the dedicated login and catalog write
   const login = await request('/api/admin/login', 'POST', { email: 'administrator@example.test', password: adminPassword });
   assert.equal(login.status, 200);
   assert.equal((await login.json()).user.role, 'admin');
-  adminCookie = login.headers.get('set-cookie').split(';')[0];
 });
 
 test('adds an empty admin year and persists exact cutoff and nullable seats across restart', async () => {
+  const adminCookie = await loginAsAdmin();
+  assert.equal((await request('/api/admin/import', 'POST', annualCatalog, adminCookie)).status, 201);
   const path = '/api/admin/offerings/2027/example-code';
   const create = () => request('/api/admin/years', 'POST', { year: 2030 }, adminCookie);
   const duplicate = await Promise.all([create(), create()]);
@@ -243,6 +292,8 @@ test('adds an empty admin year and persists exact cutoff and nullable seats acro
 });
 
 test('saves schools, refreshes geocoding and creates or updates annual specializations', async () => {
+  const adminCookie = await loginAsAdmin();
+  assert.equal((await request('/api/admin/years', 'POST', { year: 2030 }, adminCookie)).status, 201);
   const address = 'Strada Exemplului 45, Sibiu';
   const school = { name: 'Liceu Admin Test', address, latitude: 45.7719, longitude: 24.1493 };
   const created = await request('/api/admin/schools', 'POST', school, adminCookie);
@@ -277,8 +328,19 @@ test('saves schools, refreshes geocoding and creates or updates annual specializ
 });
 
 test('previews annual import without writes and preserves manual corrections on apply', async () => {
+  const adminCookie = await loginAsAdmin();
+  const school = { name: 'Liceu Admin Test', address: 'Strada Atelierului 47, Sibiu', latitude: 45.7821, longitude: 24.1493 };
+  const created = await request('/api/admin/schools', 'POST', school, adminCookie);
+  assert.equal(created.status, 201);
+  const { id } = await created.json();
+  assert.equal((await request('/api/admin/years', 'POST', { year: 2030 }, adminCookie)).status, 201);
+  const details = { name: 'Filologie actualizată', language: 'română', seriesId: 'admin-series', comparable: true };
+  const offering = { ...details, year: 2030, code: 'admin-101', schoolId: id };
+  assert.equal((await request('/api/admin/offerings', 'POST', offering, adminCookie)).status, 201);
+  assert.equal((await request('/api/admin/offerings/2030/admin-101/details', 'PATCH',
+    { ...details, seriesId: 'admin-series-new' }, adminCookie)).status, 200);
   const catalog = await (await request('/api/catalog')).json();
-  const editedSchool = catalog.schools.find(row => row.name === 'Liceu Admin Test');
+  const editedSchool = catalog.schools.find(row => row.id === id);
   const original = catalog.offerings.find(row => row.year === 2030 && row.code === 'admin-101');
   const data = {
     years: [2030],
@@ -298,6 +360,8 @@ test('previews annual import without writes and preserves manual corrections on 
   const bad = { ...data, offerings: [...data.offerings, { ...data.offerings[0], code: 'bad', seats: -1 }] };
   assert.equal((await request('/api/admin/import', 'POST', bad, adminCookie)).status, 400);
   assert.equal((await (await request('/api/admin/history', 'GET', undefined, adminCookie)).json()).imports.length, historySize);
+  const conflict = { ...data.offerings[0], code: 'conflicting-code', seriesId: original.seriesId };
+  await assertImportRollsBack({ ...data, offerings: [...data.offerings, conflict] }, adminCookie);
   assert.equal((await request('/api/admin/import', 'POST', data, adminCookie)).status, 201);
   const after = await (await request('/api/catalog')).json();
   const imported = after.offerings.find(row => row.code === 'admin-101');
@@ -355,6 +419,7 @@ test('shares the login attempt limit across regular and admin login for each cli
 });
 
 test('only administrators issue invitations and only the invited address can redeem them once', async () => {
+  const adminCookie = await loginAsAdmin();
   const email = 'scoala@admin.test';
   const password = randomBytes(22).toString('hex');
   const issue = (target, cookie) => request('/api/admin/invitations', 'POST', { email: target }, cookie);
@@ -392,6 +457,7 @@ test('only administrators issue invitations and only the invited address can red
 });
 
 test('rejects expired invitations and does not promote an existing public account through registration', async () => {
+  const adminCookie = await loginAsAdmin();
   const email = 'existent@admin.test';
   const password = randomBytes(22).toString('hex');
   const invitation = await request('/api/admin/invitations', 'POST', { email }, adminCookie);
