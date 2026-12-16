@@ -20,7 +20,7 @@ function schoolPath(id: string) {
 }
 
 function Baccalaureate({ subjects }: { subjects: Series['latest']['baccalaureate'] }) {
-  return <details className="small">
+  return <details className="baccalaureate small">
     <summary>Materii Bacalaureat</summary>
     {subjects.compulsory
       ? <>

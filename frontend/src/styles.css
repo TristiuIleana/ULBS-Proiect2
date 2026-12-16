@@ -122,6 +122,7 @@ th { color: var(--secondary); font-weight: 650 }
 tr:last-child td { border-bottom: 0 }
 .result-meta { margin-top: 8px; color: var(--secondary); font-size: .82rem }
 .result-meta.warning { color: var(--warning) }
+.table-wrap .baccalaureate[open] { min-inline-size: 12rem }
 .metric { padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--background); display: grid; gap: 4px }
 .metric strong { font-size: 1.15rem }
 .comparison-panel { background: linear-gradient(var(--surface), var(--accent-soft)) }
