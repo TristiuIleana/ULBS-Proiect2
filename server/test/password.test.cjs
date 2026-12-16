@@ -45,7 +45,10 @@ after(async () => {
 function request(path, body, cookie, ip = '192.0.2.11') {
   const headers = { 'x-forwarded-for': ip };
   if (body) headers['content-type'] = 'application/json';
-  if (cookie) headers.cookie = cookie;
+  if (cookie) {
+    headers.cookie = cookie;
+    if (body) headers.origin = base;
+  }
   return fetch(`${base}/api${path}`, {
     method: body ? 'POST' : 'GET', headers, body: JSON.stringify(body)
   });

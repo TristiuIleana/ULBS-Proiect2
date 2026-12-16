@@ -191,6 +191,18 @@ export class Database implements OnModuleDestroy {
           INSERT INTO p38_migrations(version) VALUES (4);
         `);
       }
+      const rateLimitsApplied = await client.query('SELECT 1 FROM p38_migrations WHERE version=5');
+      if (!rateLimitsApplied.rowCount) {
+        await client.query(`
+          CREATE TABLE p38_rate_limits (
+            key text PRIMARY KEY, attempts integer NOT NULL CHECK (attempts > 0),
+            expires_at timestamptz NOT NULL
+          );
+          CREATE INDEX p38_rate_limit_expiry ON p38_rate_limits(expires_at);
+          CREATE INDEX p38_admin_invitation_email_expiry ON p38_admin_invitations(email, expires_at);
+          INSERT INTO p38_migrations(version) VALUES (5);
+        `);
+      }
       const seeded = await client.query("SELECT 1 FROM p38_imports WHERE origin='bundled' LIMIT 1");
       if (!seeded.rowCount) await this.writeCatalog(client, catalog.data, null);
     });

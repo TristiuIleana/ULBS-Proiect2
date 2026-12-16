@@ -21,6 +21,12 @@ dist/
 .env.*
 !.env.example
 
+# Private keys
+*.key
+*.pem
+id_ed25519
+id_rsa
+
 # OS
 Thumbs.db
 .DS_Store

@@ -30,6 +30,7 @@
 - PATTERN-023 · Consumă invitația în tranzacția care acordă accesul · candidate
 - PATTERN-024 · Refolosește pictograme decorative în controalele cu text · candidate
 - PATTERN-025 · Grupează contextul și acțiunea principală în antetul paginii · candidate
+- PATTERN-026 · Partajează contoarele de rate limit prin PostgreSQL · candidate
 
 ### [Test database](patterns/test-database.md)
 - PATTERN-016 · Izolează testele PostgreSQL care simulează timpul · candidate
@@ -248,3 +249,11 @@
 - **Example:** [Antetul și căutarea din catalog](../../frontend/src/Catalog.tsx)
 - **Why:** Elevul poate înțelege pagina și începe căutarea din aceeași zonă.
 - **Source:** Actualizarea de design P38 · confidence high
+
+## PATTERN-026 · Partajează contoarele de rate limit prin PostgreSQL
+- **Status:** candidate
+- **Use when:** Un endpoint cu fereastră fixă trebuie să limiteze cererile cumulate între procesele aplicației.
+- **How:** Calculează rezultatul printr-un UPSERT pe cheia contorului și folosește ceasul bazei pentru expirare. Curăță intrările expirate în loturi limitate, prin index.
+- **Example:** [Rate limit P38](../../server/src/login-limit.ts)
+- **Why:** Repornirea procesului păstrează fereastra, iar cererile concurente consumă din aceeași limită.
+- **Source:** Remedierea auditului secțiunii F P38 · confidence high

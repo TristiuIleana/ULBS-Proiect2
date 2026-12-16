@@ -14,8 +14,13 @@ import {
 import { guide } from './guide';
 import { optionsPdf } from './pdf';
 
-const optionalAddress = z.string().trim().max(400);
-const optionsSchema = z.array(z.string().min(1).max(250)).max(150)
+const invalidText = 'Textul conține un caracter nepermis.';
+const hasNoNul = (value: string) => !value.includes('\0');
+const optionalAddress = z.string().trim().max(400).refine(hasNoNul, invalidText);
+const schoolInputSchema = schoolEditSchema.refine(school => hasNoNul(school.address), {
+  path: ['address'], message: invalidText
+});
+const optionsSchema = z.array(z.string().min(1).max(250).refine(hasNoNul, invalidText)).max(150)
   .refine((options) => new Set(options).size === options.length, 'Elimină opțiunile duplicate.');
 const emailSchema = z.string().trim().toLowerCase().max(254).email();
 const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(200) });
@@ -128,8 +133,9 @@ export class ApiController {
     return { user: await this.accounts.current(request) };
   }
 
-  @Post('register')
+  @Post(['register', 'accounts/register'])
   async register(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    await this.accounts.limitLogin(request, response, 'register');
     const { email, password } = validate(registrationSchema, body);
     const account = await this.accounts.register(email, password);
     return { user: await this.accounts.startSession(request, response, account) };
@@ -138,7 +144,7 @@ export class ApiController {
   @Post('login')
   @HttpCode(200)
   async login(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    this.accounts.limitLogin(request, response);
+    await this.accounts.limitLogin(request, response);
     const { email, password } = validate(loginSchema, body);
     const account = await this.accounts.authenticate(email, password);
     return { user: await this.accounts.startSession(request, response, account) };
@@ -154,7 +160,7 @@ export class ApiController {
   @Post('password-reset/request')
   @HttpCode(202)
   async requestPasswordReset(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    this.accounts.limitLogin(request, response, 'reset');
+    await this.accounts.limitLogin(request, response, 'reset');
     const { email } = validate(loginSchema.pick({ email: true }), body);
     await this.accounts.requestPasswordReset(email);
     return { accepted: true };
@@ -163,7 +169,7 @@ export class ApiController {
   @Post('password-reset/confirm')
   @HttpCode(204)
   async resetPassword(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    this.accounts.limitLogin(request, response, 'confirm');
+    await this.accounts.limitLogin(request, response, 'confirm');
     const { email, code, password } = validate(resetConfirmationSchema, body);
     await this.accounts.resetPassword(email, code, password);
   }
@@ -171,7 +177,7 @@ export class ApiController {
   @Post('password-change')
   @HttpCode(204)
   async changePassword(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    this.accounts.limitLogin(request, response, 'change');
+    await this.accounts.limitLogin(request, response, 'change');
     const { currentPassword, password } = validate(changePasswordSchema, body);
     await this.accounts.changePassword(request, currentPassword, password);
   }
@@ -197,7 +203,7 @@ export class ApiController {
   @Post('admin/login')
   @HttpCode(200)
   async adminLogin(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    this.accounts.limitLogin(request, response);
+    await this.accounts.limitLogin(request, response);
     const { email, password } = validate(loginSchema, body);
     const account = await this.accounts.authenticate(email, password);
     if (account.role !== 'admin') throw new UnauthorizedException('E-mail sau parolă incorectă.');
@@ -213,6 +219,7 @@ export class ApiController {
 
   @Post('admin/register')
   async registerAdmin(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    await this.accounts.limitLogin(request, response, 'admin-register');
     const { email, password, code } = validate(adminRegistrationSchema, body);
     return { user: await this.accounts.registerAdmin(email, password, code, request, response) };
   }
@@ -233,13 +240,13 @@ export class ApiController {
   @Post('admin/schools')
   async adminCreateSchool(@Req() request: Request, @Body() body: unknown) {
     await this.accounts.require(request, true);
-    return this.db.saveSchool(validate(schoolEditSchema, body));
+    return this.db.saveSchool(validate(schoolInputSchema, body));
   }
 
   @Patch('admin/schools/:id')
   async adminUpdateSchool(@Req() request: Request, @Param('id') id: string, @Body() body: unknown) {
     await this.accounts.require(request, true);
-    return this.db.saveSchool(validate(schoolEditSchema, body), id);
+    return this.db.saveSchool(validate(schoolInputSchema, body), id);
   }
 
   @Post('admin/offerings')

@@ -5,11 +5,25 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { NextFunction, Request, Response } from 'express';
 import { resolve } from 'node:path';
 import { ApiController } from './api';
-import { Accounts } from './accounts';
+import { Accounts, sessionToken } from './accounts';
 import { Database } from './database';
 import { PasswordResetMail } from './password-reset-mail';
 
 const frontend = resolve('dist/web');
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'"
+].join('; ');
+
+function originFromReferer(referer: string | undefined) {
+  return referer && URL.canParse(referer) ? new URL(referer).origin : undefined;
+}
 
 @Controller()
 class WebController {
@@ -33,20 +47,31 @@ export async function createApplication() {
   try {
     app.set('trust proxy', 1);
     app.disable('x-powered-by');
-    app.useBodyParser('json', { limit: '4mb' });
     app.use((request: Request, response: Response, next: NextFunction) => {
+      response.setHeader('Content-Security-Policy', contentSecurityPolicy);
+      if (request.secure) response.setHeader('Strict-Transport-Security', 'max-age=31536000');
       response.setHeader('X-Content-Type-Options', 'nosniff');
       response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
       response.setHeader('X-Frame-Options', 'DENY');
-      if (request.path.startsWith('/api/')) response.setHeader('Cache-Control', 'no-store');
-      if (request.path.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
-        const origin = request.get('origin');
-        if (origin && origin !== `${request.protocol}://${request.get('host')}`) {
+      const isApi = request.path.toLowerCase().startsWith('/api/');
+      if (isApi) response.setHeader('Cache-Control', 'no-store');
+      if (isApi && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
+        const origin = request.get('origin') ?? originFromReferer(request.get('referer'));
+        const target = `${request.protocol}://${request.get('host')}`;
+        if ((origin !== undefined || sessionToken(request)) && origin !== target) {
           response.status(403).json({ message: 'Origine neacceptată.' });
           return;
         }
       }
       next();
+    });
+    app.useBodyParser('json', { limit: '4mb' });
+    app.use((error: unknown, _request: Request, response: Response, next: NextFunction) => {
+      if (error instanceof SyntaxError && 'type' in error && error.type === 'entity.parse.failed') {
+        response.status(400).json({ statusCode: 400, message: 'Corpul cererii nu conține JSON valid.' });
+        return;
+      }
+      next(error);
     });
     app.useStaticAssets(frontend, { index: false });
     await app.get(Database).initialize();

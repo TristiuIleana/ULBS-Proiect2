@@ -30,7 +30,12 @@ async function start() {
 
 async function request(path, method = 'GET', body, cookie, extraHeaders) {
   const headers = { ...extraHeaders };
-  if (cookie) headers.cookie = cookie;
+  if (cookie) {
+    headers.cookie = cookie;
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !headers.origin && !headers.referer) {
+      headers.origin = headers['x-forwarded-proto'] === 'https' ? base.replace(/^http:/, 'https:') : base;
+    }
+  }
   if (body !== undefined) headers['content-type'] = 'application/json';
   return fetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
 }
@@ -128,6 +133,45 @@ test('migrates PostgreSQL, loads the official catalog for three years and separa
     .map((row) => [`${row.year}:${row.code}`, row.margin]));
   const checked = ['2024:113', '2025:129', '2026:106', '2026:135', '2026:114'];
   assert.deepEqual(checked.map((key) => rows.get(key)), ['-1.17', '0', '-0.57', '2.35', '-0.55']);
+});
+
+test('rejects NUL in profile fields and returns a generic 400 for malformed JSON', async () => {
+  const cookie = await loginAsAdmin();
+  for (const body of [
+    { grade: null, address: 'Adresă\0invalidă', options: [] },
+    { grade: null, address: '', options: ['serie\0invalidă'] }
+  ]) {
+    const response = await request('/api/profile', 'PUT', body, cookie);
+    assert.equal(response.status, 400);
+  }
+  assert.equal((await request('/api/geocode', 'POST', { address: 'Adresă\0invalidă' })).status, 400);
+  const malformed = await fetch(base + '/api/login', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: '{'
+  });
+  assert.equal(malformed.status, 400);
+  assert.deepEqual(await malformed.json(), { statusCode: 400, message: 'Corpul cererii nu conține JSON valid.' });
+  assert.match(malformed.headers.get('content-security-policy'), /script-src 'self'/);
+});
+
+test('requires a valid source for cookie writes and sets CSP and HSTS on HTTPS', async () => {
+  const cookie = await loginAsAdmin();
+  const write = headers => fetch(base + '/API/PROFILE', {
+    method: 'PUT', headers: { cookie, 'content-type': 'application/json', ...headers },
+    body: JSON.stringify({ grade: null, address: '', options: [] })
+  });
+  for (const headers of [{}, { origin: 'https://other.example.test', referer: base + '/cont' }]) {
+    const response = await write(headers);
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+  }
+  assert.equal((await write({ referer: 'https://other.example.test/cont' })).status, 403);
+  assert.equal((await write({ referer: base + '/cont' })).status, 200);
+  assert.equal((await write({ origin: base })).status, 200);
+
+  const response = await request('/api/health', 'GET', undefined, undefined, { 'x-forwarded-proto': 'https' });
+  assert.match(response.headers.get('content-security-policy'), /script-src 'self';/);
+  assert.match(response.headers.get('content-security-policy'), /img-src 'self' data:/);
+  assert.match(response.headers.get('strict-transport-security'), /max-age=\d+/);
 });
 
 test('includes known and unmapped Bacalaureat subjects in public catalog and exploration responses', async () => {
@@ -434,6 +478,8 @@ test('shares the login attempt limit across regular and admin login for each cli
     const response = await request(path, 'POST', wrongPassword, undefined, from(clientIp));
     assert.equal(response.status, 401);
   }
+  await app.close();
+  await start();
   for (const path of ['/api/login', '/api/admin/login']) {
     const response = await request(path, 'POST', credentials, undefined, from(clientIp));
     assert.equal(response.status, 429);
@@ -442,6 +488,24 @@ test('shares the login attempt limit across regular and admin login for each cli
     assert.equal(response.headers.has('set-cookie'), false);
   }
   assert.equal((await request('/api/login', 'POST', credentials, undefined, from('192.0.2.23'))).status, 200);
+  await pool.query(`UPDATE "${schema}".p38_rate_limits SET expires_at = now() - interval '1 second'`);
+  assert.equal((await request('/api/login', 'POST', credentials, undefined, from(clientIp))).status, 200);
+  const remaining = await pool.query(`SELECT attempts FROM "${schema}".p38_rate_limits`);
+  assert.deepEqual(remaining.rows, [{ attempts: 1 }]);
+});
+
+test('limits concurrent registration and reset requests in independent persisted buckets', async () => {
+  for (const paths of [
+    ['/api/register', '/api/accounts/register'], ['/api/admin/register'],
+    ['/api/password-reset/request'], ['/api/password-reset/confirm']
+  ]) {
+    const responses = await Promise.all(Array.from({ length: 11 }, (_, i) =>
+      request(paths[i % paths.length], 'POST', {})));
+    assert.equal(responses.filter(response => response.status === 400).length, 10);
+    const blocked = responses.filter(response => response.status === 429);
+    assert.equal(blocked.length, 1);
+    assert.ok(Number(blocked[0].headers.get('retry-after')) > 0);
+  }
 });
 
 test('only administrators issue invitations and only the invited address can redeem them once', async () => {
@@ -465,6 +529,9 @@ test('only administrators issue invitations and only the invited address can red
   assert.equal(issued.status, 201);
   assert.match(issued.headers.get('cache-control'), /no-store/);
   const { code, expiresAt } = await issued.json();
+  const publicRegistration = await request('/api/accounts/register', 'POST', { email, password });
+  assert.equal(publicRegistration.status, 409);
+  assert.equal(publicRegistration.headers.has('set-cookie'), false);
   assert.match(code, /^[a-f0-9]{64}$/);
   const remaining = Date.parse(expiresAt) - Date.now();
   assert.ok(remaining > 86_390_000 && remaining <= 86_400_000);
@@ -486,17 +553,22 @@ test('rejects expired invitations and does not promote an existing public accoun
   const adminCookie = await loginAsAdmin();
   const email = 'existent@admin.test';
   const password = randomBytes(22).toString('hex');
+  const user = await request('/api/register', 'POST', { email, password });
+  assert.equal(user.status, 201);
   const invitation = await request('/api/admin/invitations', 'POST', { email }, adminCookie);
   assert.equal(invitation.status, 201);
   const { code } = await invitation.json();
-  const user = await request('/api/register', 'POST', { email, password });
-  assert.equal(user.status, 201);
   const cookie = user.headers.get('set-cookie').split(';')[0];
   assert.equal((await request('/api/admin/register', 'POST', { email, code, password })).status, 409);
   assert.equal((await request('/api/admin/catalog', 'GET', undefined, cookie)).status, 403);
   await pool.query(`UPDATE "${schema}".p38_admin_invitations
     SET expires_at = now() - interval '1 minute' WHERE email=$1`, [email]);
   assert.equal((await request('/api/admin/register', 'POST', { email, code, password })).status, 400);
+  const expiredEmail = 'expirat@admin.test';
+  assert.equal((await request('/api/admin/invitations', 'POST', { email: expiredEmail }, adminCookie)).status, 201);
+  await pool.query(`UPDATE "${schema}".p38_admin_invitations
+    SET expires_at = now() - interval '1 minute' WHERE email=$1`, [expiredEmail]);
+  assert.equal((await request('/api/accounts/register', 'POST', { email: expiredEmail, password })).status, 201);
 });
 
 test('bootstraps, updates and restarts the configured administrator without retaining stale access', async () => {

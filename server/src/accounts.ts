@@ -12,6 +12,7 @@ const cookieName = 'p38_session';
 const sessionLifetime = 7 * 24 * 60 * 60 * 1000;
 const adminDomain = /@admin\./;
 const invalidReset = 'Codul de resetare este invalid sau a expirat.';
+const registrationConflict = 'Adresa de e-mail nu este disponibilă pentru înregistrare.';
 
 interface Account {
   id: string;
@@ -43,29 +44,44 @@ function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-function sessionToken(request: Request) {
+export function sessionToken(request: Request) {
   return request.headers.cookie?.match(/(?:^|;\s*)p38_session=([\da-f]{64})(?:;|$)/)?.[1];
 }
 
 @Injectable()
 export class Accounts {
-  private readonly loginLimit = new LoginLimit();
-  private readonly passwordLimit = new LoginLimit();
+  private readonly loginLimit: LoginLimit;
   private readonly logger = new Logger(Accounts.name);
 
-  constructor(private readonly db: Database, private readonly resetMail: PasswordResetMail) {}
+  constructor(private readonly db: Database, private readonly resetMail: PasswordResetMail) {
+    this.loginLimit = new LoginLimit(db);
+  }
 
   adminLoginHint() {
     return { email: process.env.ADMIN_EMAIL?.trim().toLowerCase() || null };
   }
 
   async register(email: string, password: string) {
-    const result = await this.db.query<AccountRecord>(`
-      INSERT INTO p38_users(id, email, password_hash, role) VALUES ($1,$2,$3,'user')
-      ON CONFLICT (email) DO NOTHING RETURNING id, email, role, grade::text, address, options, password_hash
-    `, [randomUUID(), email, await passwordHash(password)]);
-    if (!result.rows[0]) throw new ConflictException('Adresa de e-mail este deja înregistrată.');
-    return result.rows[0];
+    return this.db.transaction(async client => {
+      await this.lockRegistration(client, email);
+      const unavailable = await client.query(`
+        SELECT 1 FROM p38_users WHERE email=$1
+        UNION ALL
+        SELECT 1 FROM p38_admin_invitations WHERE email=$1 AND expires_at>clock_timestamp()
+        LIMIT 1
+      `, [email]);
+      if (unavailable.rowCount) throw new ConflictException(registrationConflict);
+      const result = await client.query<AccountRecord>(`
+        INSERT INTO p38_users(id, email, password_hash, role) VALUES ($1,$2,$3,'user')
+        ON CONFLICT (email) DO NOTHING RETURNING id, email, role, grade::text, address, options, password_hash
+      `, [randomUUID(), email, await passwordHash(password)]);
+      if (!result.rows[0]) throw new ConflictException(registrationConflict);
+      return result.rows[0];
+    });
+  }
+
+  private async lockRegistration(client: PoolClient, email: string) {
+    await client.query('SELECT pg_advisory_xact_lock(931039, hashtext($1))', [email]);
   }
 
   async authenticate(email: string, password: string) {
@@ -81,35 +97,42 @@ export class Accounts {
 
   async inviteAdmin(email: string) {
     const code = randomBytes(32).toString('hex');
-    const { rows } = await this.db.query<{ expires_at: Date }>(`
-      INSERT INTO p38_admin_invitations (token_hash, email, expires_at)
-      VALUES ($1,$2,now() + interval '24 hours') RETURNING expires_at
-    `, [hashToken(code), email]);
+    const { rows } = await this.db.transaction(async client => {
+      await this.lockRegistration(client, email);
+      return client.query<{ expires_at: Date }>(`
+        INSERT INTO p38_admin_invitations (token_hash, email, expires_at)
+        VALUES ($1,$2,clock_timestamp() + interval '24 hours') RETURNING expires_at
+      `, [hashToken(code), email]);
+    });
     return { code, expiresAt: rows[0].expires_at };
   }
 
   async registerAdmin(email: string, password: string, code: string, request: Request, response: Response) {
     const { user, token } = await this.db.transaction(async (client) => {
+      await this.lockRegistration(client, email);
       const invitation = await client.query(`
         DELETE FROM p38_admin_invitations
         WHERE token_hash=$1 AND email=$2 AND expires_at>clock_timestamp()
       `, [hashToken(code), email]);
       if (!invitation.rowCount) throw new BadRequestException('Codul de invitație este invalid sau a expirat.');
+      const existing = await client.query('SELECT 1 FROM p38_users WHERE email=$1', [email]);
+      if (existing.rowCount) throw new ConflictException(registrationConflict);
       const result = await client.query<Account>(`
         INSERT INTO p38_users(id, email, password_hash, role) VALUES ($1,$2,$3,'admin')
         ON CONFLICT (email) DO NOTHING RETURNING id, email, role, grade::text, address, options
       `, [randomUUID(), email, await passwordHash(password)]);
       const user = result.rows[0];
-      if (!user) throw new ConflictException('Adresa de e-mail este deja înregistrată.');
+      if (!user) throw new ConflictException(registrationConflict);
       return { user, token: await this.saveSession(client, request, user.id) };
     });
     this.setSessionCookie(request, response, token);
     return user;
   }
 
-  limitLogin(request: Request, response: Response, action?: 'reset' | 'confirm' | 'change') {
+  async limitLogin(request: Request, response: Response,
+    action: 'login' | 'register' | 'admin-register' | 'reset' | 'confirm' | 'change' = 'login') {
     const ip = request.ip ?? request.socket.remoteAddress ?? '';
-    const retryAfter = action ? this.passwordLimit.retryAfter(`${action}:${ip}`) : this.loginLimit.retryAfter(ip);
+    const retryAfter = await this.loginLimit.retryAfter(hashToken(`${action}:${ip}`));
     if (retryAfter === 0) return;
     response.setHeader('Retry-After', String(retryAfter));
     throw new HttpException('Prea multe încercări de autentificare. Încearcă din nou mai târziu.',
