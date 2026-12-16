@@ -3,7 +3,7 @@
 ## Aplicație și revizie
 
 - [Aplicația live](https://admitere-licee.duckdns.org/) · [Simulator](https://admitere-licee.duckdns.org/simulator) · [Ghidul repartizării computerizate](https://admitere-licee.duckdns.org/ghid)
-- Revizia verificată pentru predare este [`e7e38cd`](https://github.com/TristiuIleana/ULBS-Proiect2/commit/e7e38cd2d7fb7ca1fd47369f89f1e36b2fb5ce9a). [Istoricul branchului `main`](https://github.com/TristiuIleana/ULBS-Proiect2/commits/main/)
+- Revizia de cod verificată pentru predare este [`869795c`](https://github.com/TristiuIleana/ULBS-Proiect2/commit/869795c7002d4c532b08c77063cb6c3672b97c8d). [Istoricul branchului `main`](https://github.com/TristiuIleana/ULBS-Proiect2/commits/main/)
 - [Planul proiectului](PLAN.md) · [Date și proveniență](DATA.md) · [Decizii](DECISIONS.md) · [Jurnalul utilizării AI](AI_LOG.md) · [Referința API](docs/API.md) · [Contractul C-002](docs/agents/CONTRACTS.md#c-002--api-ul-http-p38)
 
 ## Rulare și verificare
@@ -29,7 +29,9 @@ python3 docs/agents/tools/ledger-lint.py
 
 Pentru verificarea după deploy, rulează `bash scripts/smoke.sh https://admitere-licee.duckdns.org` și compară rezultatele pentru media 8,40 cu reperele pentru cele cinci specializări. Dovezile din teren descriu versiunea verificată atunci. Pentru revizia de predare, consultă separat rezultatele CI și ale publicării. Workflow-ul de deploy cere secretul `SSH_KNOWN_HOSTS` cu cheia gazdei verificată în prealabil. [Reperele pentru media 8,40](DATA.md#verificare-manuală-pentru-media-840) · [Verificări tehnice consemnate](FIELD.md#verificări-tehnice-în-producție) · [GitHub Actions](https://github.com/TristiuIleana/ULBS-Proiect2/actions) · [Configurarea cheii SSH](README.md#deploy-cu-verificarea-gazdei-ssh)
 
-Pe revizia `e7e38cd`, CI a trecut lintul, testele PostgreSQL, testele Chromium, verificarea ledgerului și buildul. Publish and deploy a trecut verificarea cheii gazdei SSH, publicarea imaginii în GHCR, actualizarea prin SSH și pasul `Smoke test deployed application` pe domeniul public. [CI](https://github.com/TristiuIleana/ULBS-Proiect2/actions/runs/49767760794) · [Publish and deploy și smoke](https://github.com/TristiuIleana/ULBS-Proiect2/actions/runs/49767760623)
+Pentru revizia de predare au trecut local lintul, verificarea ledgerului, auditul dependențelor de producție, cele 40 de teste Node cu PostgreSQL, cele 7 teste Chromium și buildul. Workflow-ul de publicare rulează CI pentru commitul care va fi publicat. Deploy-ul pornește după ce trec toate verificările. [Workflow-ul de publicare pe `main`](https://github.com/TristiuIleana/ULBS-Proiect2/actions/workflows/deploy.yml?query=branch%3Amain)
+
+Verificarea anterioară pe live, inclusiv publicarea în GHCR, actualizarea prin SSH și smoke-ul pe domeniul public, a rulat pe revizia `e7e38cd`. [CI](https://github.com/TristiuIleana/ULBS-Proiect2/actions/runs/49767760794) · [Publish and deploy și smoke](https://github.com/TristiuIleana/ULBS-Proiect2/actions/runs/49767760623)
 
 ## Tabel de self-check
 
