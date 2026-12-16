@@ -31,6 +31,7 @@
 - PATTERN-024 · Refolosește pictograme decorative în controalele cu text · candidate
 - PATTERN-025 · Grupează contextul și acțiunea principală în antetul paginii · candidate
 - PATTERN-026 · Partajează contoarele de rate limit prin PostgreSQL · candidate
+- PATTERN-027 · Rulează CI reutilizabil înainte de publicare · candidate
 
 ### [Test database](patterns/test-database.md)
 - PATTERN-016 · Izolează testele PostgreSQL care simulează timpul · candidate
@@ -257,3 +258,11 @@
 - **Example:** [Rate limit P38](../../server/src/login-limit.ts)
 - **Why:** Repornirea procesului păstrează fereastra, iar cererile concurente consumă din aceeași limită.
 - **Source:** Remedierea auditului secțiunii F P38 · confidence high
+
+## PATTERN-027 · Rulează CI reutilizabil înainte de publicare
+- **Status:** candidate
+- **Use when:** Un workflow de publicare depinde de verificările codului din aceeași revizie.
+- **How:** Apelează workflow-ul CI ca job reutilizabil cu permisiuni de citire. Declară dependența jobului de publicare prin `needs` și rezervă permisiunea de publicare pentru acel job.
+- **Example:** [CI](../../.github/workflows/ci.yml) · [Publish and deploy](../../.github/workflows/deploy.yml)
+- **Why:** Verificările și publicarea folosesc același commit, iar eșecul unei verificări oprește construirea imaginii de deploy.
+- **Source:** Remedierea fluxului de livrare P38 · confidence high

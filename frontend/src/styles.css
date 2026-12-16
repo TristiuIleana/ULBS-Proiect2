@@ -148,7 +148,8 @@ tr:last-child td { border-bottom: 0 }
 #map p { margin: 16px; max-width: 30ch }
 .map-legend { margin-top: 8px }
 #map .school-pin { background: var(--accent); border: 2px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 1px var(--accent-active), 0 2px 6px rgb(15 23 42 / .25) }
-#map .school-pin:focus-visible { outline-offset: 3px }
+#map .school-pin[aria-current="true"] { outline: 2px solid var(--accent-active) }
+#map .school-pin:focus-visible, #map .school-pin[aria-current="true"] { outline-offset: 3px }
 #map .map-place { color: var(--secondary); text-align: center; font: 550 11px/1.2 system-ui, sans-serif; text-shadow: 0 0 3px var(--surface), 0 0 2px var(--surface); white-space: nowrap }
 #map .map-place.major { color: var(--text); font-weight: 760; font-size: 13px }
 .choice {

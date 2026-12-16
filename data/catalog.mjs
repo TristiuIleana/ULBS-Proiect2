@@ -20,6 +20,7 @@ const languages = new Map([
 ]);
 
 const slotCounts = /\b(\d+)\s+(\d+)\s+(\d+)\s+\d+(?:[.,]\d+)?\s+(\d+(?:[.,]\d+)?)\s*$/u;
+const numericLine = /^(?=.*\d)[\d\s.,+–-]+$/u;
 
 function decimalText(value) {
   if (value === "-" || value === null || value === "") return null;
@@ -50,11 +51,35 @@ function trackFor(profile) {
 }
 
 function read2024Line(columns, lines) {
-  const joinColumn = (from, to) => lines.map((line) => line.slice(from, to).trim()).filter(Boolean).join(" ");
-  const school = joinColumn(columns.school, columns.profile).match(/^(\d{10})\/(.+?)\/UI$/u);
-  const study = joinColumn(columns.profile, columns.specialization).match(/^(.+)\/(Z|S|FR)$/u);
-  const option = joinColumn(columns.specialization, columns.seats).match(/^(.+?)\/([A-Z]+)(?:\/Bilingv:([A-Z]+))?\/\s*((?:\d\s*){3})$/u);
-  const counts = lines.map((line) => line.match(slotCounts)).find(Boolean);
+  const schoolColumn = [];
+  const profileColumn = [];
+  const optionColumn = [];
+  const unparsed = [];
+  let school, study, option, counts;
+
+  for (const [index, line] of lines.entries()) {
+    const schoolPart = line.slice(columns.school, columns.profile).trim();
+    const profilePart = line.slice(columns.profile, columns.specialization).trim();
+    const optionPart = line.slice(columns.specialization, columns.seats).trim();
+    const countsPart = counts ? null : line.slice(columns.seats).match(slotCounts);
+
+    if (!schoolPart && !profilePart && !optionPart && !countsPart) {
+      unparsed.push(line.trim());
+      continue;
+    }
+
+    if (schoolPart) schoolColumn.push(schoolPart);
+    if (profilePart) profileColumn.push(profilePart);
+    if (optionPart) optionColumn.push(optionPart);
+    counts ??= countsPart;
+    school = schoolColumn.join(" ").match(/^(\d{10})\/(.+?)\/UI$/u);
+    study = profileColumn.join(" ").match(/^(.+)\/(Z|S|FR)$/u);
+    option = optionColumn.join(" ").match(/^(.+?)\/([A-Z]+)(?:\/Bilingv:([A-Z]+))?\/\s*((?:\d\s*){3})$/u);
+    if (school && study && option && counts) {
+      unparsed.push(...lines.slice(index + 1).map((remaining) => remaining.trim()));
+      break;
+    }
+  }
   if (!school || !study || !option || !counts) throw new Error("coloane incomplete sau format necunoscut");
   const [, schoolId, schoolName] = school;
   const [, profile, attendance] = study;
@@ -63,7 +88,7 @@ function read2024Line(columns, lines) {
   const offeredSeats = naturalNumber(seats, "număr de locuri");
   const occupied = offeredSeats - naturalNumber(vacant, "număr de locuri libere");
   if (occupied < 0) throw new Error("mai multe locuri libere decât locuri scoase la concurs");
-  return {
+  const offering = {
     year: 2024, code: code.replaceAll(/\s/gu, ""), schoolId, schoolName,
     name: title.replaceAll(/-\s+/gu, "-"), language: languageFor(language),
     bilingual: bilingual ? languageFor(bilingual) : "", profile, track: trackFor(profile),
@@ -72,6 +97,7 @@ function read2024Line(columns, lines) {
     admitted: naturalNumber(admitted, "număr de candidați admiși"),
     cutoff: decimalText(cutoff),
   };
+  return { offering, unparsed };
 }
 
 export function parse2024(text) {
@@ -93,7 +119,8 @@ export function parse2024(text) {
       seats: heading.indexOf("locuri") - 3,
     };
     const body = lines.slice(headingIndex + 1).filter((line) =>
-      line.trim() && !/^\s*(libere|Tipărit de:|Data şi ora:)/u.test(line));
+      line.trim() && !/^\s*(libere|Tipărit de:|Data şi ora:)/u.test(line) &&
+      !/^\s*Pagina\s+\d+\s*\/\s*\d+\s*$/u.test(line));
     const boundaries = [];
     for (const [index, line] of body.entries()) {
       if (/\b\d{10}\//u.test(line)) boundaries.push(index);
@@ -105,7 +132,12 @@ export function parse2024(text) {
     for (const [index, start] of boundaries.entries()) {
       const rawLines = body.slice(start, boundaries[index + 1]);
       try {
-        rows.push(read2024Line(columns, rawLines));
+        const { offering, unparsed } = read2024Line(columns, rawLines);
+        rows.push(offering);
+        for (const line of unparsed) {
+          const reason = numericLine.test(line) ? "linie numerică neinterpretată" : "linie neinterpretată";
+          warnings.push(`2024 pagina ${pageIndex + 1}: cod ${offering.code}, ${reason}: ${line}`);
+        }
       } catch (error) {
         warnings.push("2024 pagina " + (pageIndex + 1) + ": " + error.message + ": " + rawLines.map((line) => line.trim()).join(" | "));
       }

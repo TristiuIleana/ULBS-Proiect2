@@ -24,10 +24,11 @@ function text(textContent: string) {
   return element;
 }
 
-export function SchoolMap({ schools, location, navigate }: {
-  schools: School[]; location: Geocode['location']; navigate?: (path: string) => void
+export function SchoolMap({ schools, location, selectedSchoolId, navigate }: {
+  schools: School[]; location: Geocode['location']; selectedSchoolId?: string; navigate?: (path: string) => void
 }) {
   const container = useRef<HTMLDivElement>(null);
+  const renderedMap = useRef<{ map: L.Map; markers: Map<string, L.Marker> } | null>(null);
   const [basemapError, setBasemapError] = useState(false);
 
   useEffect(() => {
@@ -38,6 +39,8 @@ export function SchoolMap({ schools, location, navigate }: {
       zoomAnimation: Boolean(navigate),
       maxBounds: navigate ? [[45.32, 23.33], [46.37, 25.15]] : undefined
     }).setView([45.92, 24.28], 9);
+    const markers = new Map<string, L.Marker>();
+    renderedMap.current = { map, markers };
     const points: L.LatLngTuple[] = [];
     for (const school of schools) {
       if (school.latitude === null || school.longitude === null) continue;
@@ -47,6 +50,7 @@ export function SchoolMap({ schools, location, navigate }: {
         title: school.name, riseOnHover: true, keyboard: Boolean(navigate),
         icon: L.divIcon({ className: 'school-pin', iconSize: [12, 12] })
       }).bindTooltip(text(school.name)).addTo(map);
+      markers.set(school.id, marker);
       if (!navigate) continue;
       const openSchool = () => navigate('/liceu/' + encodeURIComponent(school.id));
       marker.on('click', openSchool);
@@ -105,8 +109,29 @@ export function SchoolMap({ schools, location, navigate }: {
       }
     }
     void addBasemap();
-    return () => { controller.abort(); map.remove(); };
+    return () => {
+      controller.abort();
+      renderedMap.current = null;
+      map.remove();
+    };
   }, [schools, location, navigate]);
+
+  useEffect(() => {
+    const current = renderedMap.current;
+    if (!current || !selectedSchoolId) return;
+    const marker = current.markers.get(selectedSchoolId);
+    if (!marker) return;
+    const icon = marker.getElement();
+    icon?.setAttribute('aria-current', 'true');
+    marker.setZIndexOffset(1000);
+    current.map.panInside(marker.getLatLng(), { padding: [24, 24], animate: false });
+    marker.openTooltip();
+    return () => {
+      icon?.removeAttribute('aria-current');
+      marker.setZIndexOffset(0);
+      marker.closeTooltip();
+    };
+  }, [schools, location, navigate, selectedSchoolId]);
 
   return <>
     <div id="map" ref={container} aria-label="Hartă cu liceele din județul Sibiu" />

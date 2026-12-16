@@ -129,6 +129,8 @@ test('migrates PostgreSQL, loads the official catalog for three years and separa
   const search = await (await request('/api/explore?grade=8.40')).json();
   assert.ok(search.series.length);
   assert.ok(search.series.some((series) => series.history.some((row) => row.margin !== null)));
+  const cutoffs = search.series.map(({ latestCutoff }) => latestCutoff === null ? -Infinity : Number(latestCutoff));
+  assert.deepEqual(cutoffs, cutoffs.toSorted((left, right) => right - left));
   const rows = new Map(search.series.flatMap((series) => series.history)
     .map((row) => [`${row.year}:${row.code}`, row.margin]));
   const checked = ['2024:113', '2025:129', '2026:106', '2026:135', '2026:114'];

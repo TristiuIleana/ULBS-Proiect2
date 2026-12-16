@@ -84,7 +84,7 @@ function Compare({ series, catalog }: { series: Series[]; catalog: Catalog }) {
     return <div className="comparison-school">
       <h3><a href={schoolPath(id)}>{catalog.schools.find(item => item.id === id)?.name}</a></h3>
       {!offerings.length && <p className="muted small">Fără praguri în catalog.</p>}
-      {offerings.slice(0, 4).map(item => <div key={item.id} className="comparison-offer small">
+      {offerings.map(item => <div key={item.id} className="comparison-offer small">
         <span>{item.latest.name}</span>
         <span className="badge comparison-cutoff">{gradeLabel(item.latestCutoff)} {item.cutoffYear !== null && <span className="muted">({item.cutoffYear})</span>}</span>
         <Baccalaureate subjects={item.latest.baccalaureate} />
@@ -218,7 +218,7 @@ export function CatalogScreen({ catalog, context, draft, setDraft, addOption, na
       <aside className="stack" aria-label="Hartă și comparații">
         <section className="panel stack">
           <h2 className="section-heading"><Icon name="pin" />Harta liceelor</h2>
-          <SchoolMap schools={catalog.schools} location={location?.location ?? null} navigate={navigate} />
+          <SchoolMap schools={catalog.schools} location={location?.location ?? null} selectedSchoolId={schoolId} navigate={navigate} />
           <p className="map-legend muted small">{location?.matched
             ? `Distanțe în linie dreaptă de la ${query.address}. ${distanceNote}`
             : 'Introdu o adresă ca să vezi distanțele în linie dreaptă.'}</p>

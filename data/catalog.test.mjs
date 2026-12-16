@@ -20,6 +20,23 @@ test("2024 ISJ report recovers all 73 rows, including wrapped bilingual codes", 
   assert.equal(bilingual.cutoff, "9.40");
 });
 
+test("2024 reports each unparsed numeric line after a complete offering", async () => {
+  const source = await fixture("2024-isj.txt");
+  const extra = "24    0    24    9.99    8.15";
+  const fragment = "8,15";
+  const wrapped = "                                                                                  21";
+  const damaged = source.replace(wrapped, wrapped + "\n" + " ".repeat(110) + extra + "\n" + fragment);
+  assert.notEqual(damaged, source);
+
+  const original = parse2024(source);
+  const result = parse2024(damaged);
+  assert.deepEqual(result.rows, original.rows);
+  assert.equal(result.warnings.length, 2);
+  assert.match(result.warnings[0], /^2024 pagina 1: cod 121, linie numerică neinterpretată:/);
+  assert.ok(result.warnings[0].endsWith(extra));
+  assert.ok(result.warnings[1].endsWith(fragment));
+});
+
 test("year parsers preserve null cutoffs, decimal text and invalid row evidence", async () => {
   const current = JSON.parse(await fixture("2026-ministry.json"));
   const rejected = { c: "invalid-code-118", sp: "Specializare din rândul respins" };
