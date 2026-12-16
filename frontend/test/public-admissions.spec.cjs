@@ -2,8 +2,9 @@ const { expect, test } = require('@playwright/test');
 
 const schools = [
   { id: 'alpha', name: 'Liceul Alfa', address: 'Sibiu', latitude: 45.79, longitude: 24.15 },
-  { id: 'beta', name: 'Liceul Beta', address: 'Sibiu', latitude: 45.95, longitude: 24.47 }
+  { id: 'beta', name: 'Colegiul Național Beta de Științe și Tehnologie', address: 'Sibiu', latitude: 45.95, longitude: 24.47 }
 ];
+const betaName = schools[1].name;
 const years = [2024, 2025, 2026];
 const series = [
   ['1', 'alpha', 'Matematică-informatică', '9.45'],
@@ -37,6 +38,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('păstrează ordinea pragurilor și activează marcajul liceului selectat', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   const results = page.getByRole('region', { name: 'Specializări' });
   const titles = results.getByRole('heading', { level: 3 });
@@ -45,13 +47,18 @@ test('păstrează ordinea pragurilor și activează marcajul liceului selectat',
   await page.getByLabel('Liceu', { exact: true }).selectOption('beta');
   await expect(titles).toHaveText(['Științe sociale', 'Economic']);
   const map = page.getByLabel('Hartă cu liceele din județul Sibiu');
-  await expect(map.locator('.leaflet-tooltip')).toHaveText('Liceul Beta');
-  const marker = map.getByRole('button', { name: 'Liceul Beta' });
+  const tooltip = map.locator('.leaflet-tooltip');
+  await expect(tooltip).toHaveText(betaName);
+  const mapBounds = await map.boundingBox();
+  const tooltipBounds = await tooltip.boundingBox();
+  expect(tooltipBounds.x).toBeGreaterThanOrEqual(mapBounds.x);
+  expect(tooltipBounds.x + tooltipBounds.width).toBeLessThanOrEqual(mapBounds.x + mapBounds.width);
+  const marker = map.getByRole('button', { name: betaName });
   await expect(marker).toBeVisible();
   await expect(marker).toHaveAttribute('aria-current', 'true');
   await marker.press('Enter');
   await expect(page).toHaveURL(/\/liceu\/beta$/);
-  await expect(page.getByRole('heading', { name: 'Liceul Beta' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: betaName })).toBeVisible();
 });
 
 test('actualizează comparația și afișează toate ofertele liceului ales', async ({ page }) => {
@@ -63,7 +70,7 @@ test('actualizează comparația și afișează toate ofertele liceului ales', as
   await expect(secondOffers).toHaveText(['Științe sociale', 'Economic']);
 
   await page.getByLabel('Primul liceu').selectOption('beta');
-  await expect(columns.first().getByRole('heading')).toHaveText('Liceul Beta');
+  await expect(columns.first().getByRole('heading')).toHaveText(betaName);
   await expect(firstOffers).toHaveText(['Științe sociale', 'Economic']);
   await page.getByLabel('Al doilea liceu').selectOption('alpha');
   await expect(secondOffers).toHaveText(['Matematică-informatică', 'Științe ale naturii', 'Filologie', 'Comerț', 'Turism']);
