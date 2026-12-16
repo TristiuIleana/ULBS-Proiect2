@@ -9,6 +9,8 @@
 | Date oficiale agregate | `data/` | Surse, parsere, fixtures, catalog și index local de adrese |
 | PostgreSQL | serviciu Docker separat | Catalog persistent, mapări auditate, conturi și cache |
 
+Interfața folosită de clientul React este descrisă de [C-002](CONTRACTS.md#c-002--api-ul-http-p38).
+
 ## Date
 
 La pornire, serverul aplică migrările și încarcă o singură dată catalogul inițial. Scrierile Admin în catalog rulează în tranzacții serializate printr-un lock PostgreSQL. Oferta se identifică prin an și cod, iar seria comparabilă se păstrează în tabela de mapări. Importul actualizează ofertele și păstrează mapările existente și înregistrările de liceu editate manual. Un an înregistrat fără oferte apare în Admin și devine vizibil în catalog și simulator odată cu prima ofertă.

@@ -10,6 +10,7 @@
 
 ## Index
 - C-001 · Server container interface · provided
+- C-002 · API-ul HTTP P38 · provided
 
 ---
 
@@ -24,6 +25,15 @@
 - **Rules:** Must run inside Docker container per D-001
 - **Evidence:** docs/agents/DECISIONS.md
 - **Source:** user · confidence high
+
+### C-002 · API-ul HTTP P38
+- **Status:** approved
+- **Interface:** Rutele HTTP sub `/api`, servite de aplicația NestJS la aceeași origine ca interfața React.
+- **Consumers:** [Clientul React](../../frontend/src/api.ts) și [verificările smoke](../../scripts/smoke.sh).
+- **Shape:** [Referința API](../API.md) documentează rutele, metodele, cererile, răspunsurile și erorile.
+- **Rules:** Sesiunea este transmisă prin cookie, iar serverul verifică accesul la rutele protejate. Mediile și marjele circulă ca șiruri zecimale. Datele despre Bacalaureat au caracter orientativ.
+- **Evidence:** [Controllerul API](../../server/src/api.ts), [inițializarea HTTP](../../server/src/main.ts) și [testele de integrare](../../server/test/api.test.cjs).
+- **Source:** Implementarea și cererea de documentare P38 · confidence high
 
 ## Consumed
 
