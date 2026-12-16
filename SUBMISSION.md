@@ -3,8 +3,8 @@
 ## Aplicație și revizie
 
 - [Aplicația live](https://admitere-licee.duckdns.org/) · [Simulator](https://admitere-licee.duckdns.org/simulator) · [Ghidul repartizării computerizate](https://admitere-licee.duckdns.org/ghid)
-- Revizia verificată pentru predare este [`00e9385`](https://github.com/TristiuIleana/ULBS-Proiect2/commit/00e93850141dfb7ffb222e4de54fbe92845ab606). [Istoricul branchului `main`](https://github.com/TristiuIleana/ULBS-Proiect2/commits/main/)
-- [Planul proiectului](PLAN.md) · [Matricea cerințelor și a testelor](docs/REQUIREMENTS.md) · [Date și proveniență](DATA.md) · [Decizii](DECISIONS.md) · [Jurnalul utilizării AI](AI_LOG.md)
+- Revizia verificată pentru predare este [`e7e38cd`](https://github.com/TristiuIleana/ULBS-Proiect2/commit/e7e38cd2d7fb7ca1fd47369f89f1e36b2fb5ce9a). [Istoricul branchului `main`](https://github.com/TristiuIleana/ULBS-Proiect2/commits/main/)
+- [Planul proiectului](PLAN.md) · [Date și proveniență](DATA.md) · [Decizii](DECISIONS.md) · [Jurnalul utilizării AI](AI_LOG.md) · [Referința API](docs/API.md) · [Contractul C-002](docs/agents/CONTRACTS.md#c-002--api-ul-http-p38)
 
 ## Rulare și verificare
 
@@ -21,16 +21,42 @@ Pentru verificarea codului, folosește o versiune actualizată Node.js 22 sau ma
 npm ci
 npm run lint
 npm test
+npx playwright install chromium
+npm run test:browser
 npm run build
 python3 docs/agents/tools/ledger-lint.py
 ```
 
 Pentru verificarea după deploy, rulează `bash scripts/smoke.sh https://admitere-licee.duckdns.org` și compară rezultatele pentru media 8,40 cu reperele pentru cele cinci specializări. Dovezile din teren descriu versiunea verificată atunci. Pentru revizia de predare, consultă separat rezultatele CI și ale publicării. Workflow-ul de deploy cere secretul `SSH_KNOWN_HOSTS` cu cheia gazdei verificată în prealabil. [Reperele pentru media 8,40](DATA.md#verificare-manuală-pentru-media-840) · [Verificări tehnice consemnate](FIELD.md#verificări-tehnice-în-producție) · [GitHub Actions](https://github.com/TristiuIleana/ULBS-Proiect2/actions) · [Configurarea cheii SSH](README.md#deploy-cu-verificarea-gazdei-ssh)
 
-Secretul `SSH_KNOWN_HOSTS` este configurat. Pe commitul `00e9385`, workflow-ul Publish and deploy #10 (run `48603458375`) a trecut verificarea cheii gazdei SSH, publicarea imaginii în GHCR, actualizarea aplicației prin SSH și smoke testul pe `https://admitere-licee.duckdns.org`. CI #8 (run `48603458889`) a trecut pe același commit. [Publish and deploy #10](https://github.com/TristiuIleana/ULBS-Proiect2/actions/runs/48603458375) · [CI #8](https://github.com/TristiuIleana/ULBS-Proiect2/actions/runs/48603458889)
+Pe revizia `e7e38cd`, CI a trecut lintul, testele PostgreSQL, testele Chromium, verificarea ledgerului și buildul. Publish and deploy a trecut verificarea cheii gazdei SSH, publicarea imaginii în GHCR, actualizarea prin SSH și pasul `Smoke test deployed application` pe domeniul public. [CI](https://github.com/TristiuIleana/ULBS-Proiect2/actions/runs/49767760794) · [Publish and deploy și smoke](https://github.com/TristiuIleana/ULBS-Proiect2/actions/runs/49767760623)
 
-Proba autentificată pentru profilul elevului, exportul PDF și Admin a fost acoperită de testele de integrare din CI și va fi demonstrată live la prezentare.
+## Tabel de self-check
 
-## Validare cu dirigintele
+[docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) este tabelul complet de self-check, cu stări, referințe la implementare, teste și pași de verificare pe live.
+
+| Cerință verificată | Dovezi la revizia de predare |
+| --- | --- |
+| Profilul elevului și exportul PDF | Salvarea profilului la [server/src/api.ts:185](server/src/api.ts#L185) și exportul la [server/src/api.ts:119](server/src/api.ts#L119). Testul [`validates access roles and persists the 8.40 grade and ordered choices across restart`](server/test/api.test.cjs#L236) verifică persistența și documentul exportat. |
+| Rute de administrare | Catalogul Admin la [server/src/api.ts:227](server/src/api.ts#L227) și testul [`requires an administrator session on the dedicated login and catalog writes`](server/test/api.test.cjs#L303). Fără sesiune, [ruta catalogului Admin](https://admitere-licee.duckdns.org/api/admin/catalog) răspunde cu HTTP 401. |
+| Probe orientative de Bacalaureat | API-ul include probele în [catalog](server/src/api.ts#L74) și în [explorare](server/src/api.ts#L85). Testul [`afișează probele orientative și fallbackul în catalog, comparare și detaliile ofertei`](frontend/test/baccalaureate.spec.cjs#L22) verifică interfața. Pe [fișa liceului cu predare în germană](https://admitere-licee.duckdns.org/liceu/3261101335), deschide „Materii Bacalaureat” pentru oferta Filologie, cod 115 din 2026. |
+| Originea cererilor și headerele de securitate | [server/src/main.ts:51](server/src/main.ts#L51) și testul [`requires a valid source for cookie writes and sets CSP and HSTS on HTTPS`](server/test/api.test.cjs#L156). |
+
+Verificările pentru profil, export PDF și Admin sunt acoperite de testele de integrare din CI. Demonstrația autentificată pe live rămâne un pas al prezentării.
+
+## Cum verifici twist-ul
+
+1. În [Catalog](https://admitere-licee.duckdns.org/), găsește Filologie bilingv engleză de la Colegiul Național Pedagogic „Andrei Șaguna”. În istoricul cardului, verifică minimul 7,97, maximul 8,40 și tendința −0,10. Pe [fișa liceului](https://admitere-licee.duckdns.org/liceu/3261102137), verifică marcajul „Incert” la Științe ale Naturii, cod 119 din 2024.
+2. Rulează cererea de mai jos pentru media 8,40 și cele două serii în ordinea indicată. Rezultatul așteptat este poziția 2 în toți cei trei ani, cu egalitate și risc în 2025. Înlocuiește lista cu `["2024:113"]` pentru a verifica riscul în fiecare dintre cei trei ani. [Scenarii observate pe live](FIELD.md#verificări-tehnice-în-producție) · [Testul regulii de risc](server/test/domain.test.cjs#L12)
+
+   ```bash
+   curl -fsS https://admitere-licee.duckdns.org/api/simulator \
+     -H 'Content-Type: application/json' \
+     --data '{"grade":"8.40","options":["2024:113","2024:130"]}'
+   ```
+
+3. În [Simulator](https://admitere-licee.duckdns.org/simulator), rulează o listă și verifică nota despre diferențele dintre ani și faptul că estimările nu garantează admiterea. [Regulile din twist și starea verificărilor](docs/REQUIREMENTS.md#reguli-din-twist)
+
+## Ce nu am terminat
 
 Interviul scris cu Duțu Ioan susține explicația ordinii opțiunilor și abordarea estimării istorice. Demo-ul cu interlocutorul este de realizat până la 20 decembrie 2026. Data și canalul demo-ului, feedbackul asupra simulatorului și confirmarea formulărilor finale ale ghidului sunt de consemnat după primire. `P38-F-06`, `P38-TW-06` și `P38-DOD-04` rămân `PARTIAL`. [Interviul și secțiunea pentru feedback](INTERVIEW.md#feedback-după-demo-pe-live) · [Stadiul validării](FIELD.md#stadiul-validării)
