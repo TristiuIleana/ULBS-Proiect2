@@ -12,9 +12,27 @@ test('maps all five catalog profiles to their written Bacalaureat subjects', () 
   ];
   for (const [track, profile, compulsory, electives] of cases) {
     const result = baccalaureateSubjects({ track, profile });
+    assert.equal(result.common, 'Limba și literatura română', profile);
+    assert.equal(result.motherTongue, null, profile);
     assert.equal(result.compulsory, compulsory, profile);
     assert.deepEqual(result.electives, electives, profile);
     assert.match(result.note, /reper orientativ/i);
+  }
+});
+
+test('adds the written mother tongue exam only from the language of instruction', () => {
+  const cases = [
+    ['Limba germană', 'Limba și literatura germană'],
+    [' MAGHIARA ', 'Limba și literatura maghiară'],
+    ['Limba maternă', 'Limba și literatura maternă'],
+    ['Limba română', null],
+    [null, null]
+  ];
+  for (const [language, motherTongue] of cases) {
+    const result = baccalaureateSubjects({ language, bilingual: 'Limba engleză' });
+    assert.equal(result.common, 'Limba și literatura română');
+    assert.equal(result.motherTongue, motherTongue);
+    assert.equal(result.compulsory, null);
   }
 });
 

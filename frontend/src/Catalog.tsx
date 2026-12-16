@@ -22,12 +22,28 @@ function schoolPath(id: string) {
 function Baccalaureate({ subjects }: { subjects: Series['latest']['baccalaureate'] }) {
   return <details className="baccalaureate small">
     <summary>Materii Bacalaureat</summary>
+    <dl>
+      <div>
+        <dt>Proba comună obligatorie</dt>
+        <dd>{subjects.common}</dd>
+      </div>
+      {subjects.motherTongue && <div>
+        <dt>Proba obligatorie la limba maternă</dt>
+        <dd>{subjects.motherTongue}</dd>
+      </div>}
+      {subjects.compulsory && <>
+        <div>
+          <dt>Proba obligatorie a profilului</dt>
+          <dd>{subjects.compulsory}</dd>
+        </div>
+        <div>
+          <dt>Proba la alegere a profilului și specializării</dt>
+          <dd>{subjects.electives.join(', ')}</dd>
+        </div>
+      </>}
+    </dl>
     {subjects.compulsory
-      ? <>
-        <p><strong>Proba obligatorie a profilului:</strong> {subjects.compulsory}</p>
-        <p><strong>Proba la alegere a profilului și specializării:</strong> {subjects.electives.join(', ')}.</p>
-        <p className="muted">Poți alege o disciplină studiată în liceu.</p>
-      </>
+      ? <p className="muted">Poți alege o disciplină studiată în liceu.</p>
       : <p>Materiile nu sunt disponibile pentru acest profil.</p>}
     <p className="muted">{subjects.note} <a href="https://www.edu.ro/bacalaureat">Bacalaureat pe edu.ro</a></p>
   </details>;

@@ -138,10 +138,18 @@ test('includes known and unmapped Bacalaureat subjects in public catalog and exp
   const exploration = await (await request('/api/explore')).json();
   for (const offerings of [catalog.offerings, exploration.series.map(({ latest }) => latest)]) {
     const real = offerings.find(row => row.year === 2026 && row.code === '101');
+    assert.equal(real.baccalaureate.common, 'Limba și literatura română');
+    assert.equal(real.baccalaureate.motherTongue, null);
     assert.equal(real.baccalaureate.compulsory, 'Matematică');
     assert.deepEqual(real.baccalaureate.electives, ['Fizică', 'Chimie', 'Biologie', 'Informatică']);
     assert.match(real.baccalaureate.note, /reper orientativ/i);
+    const languages = new Map(offerings.filter(row => row.year === 2026)
+      .map(row => [row.code, row.baccalaureate.motherTongue]));
+    assert.equal(languages.get('105'), null); // Predare în română, bilingv engleză.
+    assert.equal(languages.get('107'), 'Limba și literatura maghiară');
+    assert.equal(languages.get('113'), 'Limba și literatura germană');
     const unmapped = offerings.find(row => row.year === 2027 && row.code === 'example-code');
+    assert.equal(unmapped.baccalaureate.common, 'Limba și literatura română');
     assert.equal(unmapped.baccalaureate.compulsory, null);
     assert.deepEqual(unmapped.baccalaureate.electives, []);
     assert.match(unmapped.baccalaureate.note, /metodologia/i);
