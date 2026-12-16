@@ -3,7 +3,7 @@
 ## Aplicație și revizie
 
 - [Aplicația live](https://admitere-licee.duckdns.org/) · [Simulator](https://admitere-licee.duckdns.org/simulator) · [Ghidul repartizării computerizate](https://admitere-licee.duckdns.org/ghid)
-- Revizia de cod verificată pentru predare este [`4f244f2`](https://github.com/TristiuIleana/ULBS-Proiect2/commit/4f244f2f456e1d34c13764d305747eae5cafec91). [Istoricul branchului `main`](https://github.com/TristiuIleana/ULBS-Proiect2/commits/main/)
+- Revizia de cod verificată pentru predare este [`8ee026b`](https://github.com/TristiuIleana/ULBS-Proiect2/commit/8ee026bbf961ffe5f7b89de9f54ff8c02de88888). [Istoricul branchului `main`](https://github.com/TristiuIleana/ULBS-Proiect2/commits/main/)
 - [Planul proiectului](PLAN.md) · [Date și proveniență](DATA.md) · [Decizii](DECISIONS.md) · [Jurnalul utilizării AI](AI_LOG.md) · [Referința API](docs/API.md) · [Contractul C-002](docs/agents/CONTRACTS.md#c-002--api-ul-http-p38)
 
 ## Rulare și verificare
