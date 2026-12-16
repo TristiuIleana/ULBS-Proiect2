@@ -53,6 +53,8 @@ test('păstrează ordinea pragurilor și activează marcajul liceului selectat',
   const tooltipBounds = await tooltip.boundingBox();
   expect(tooltipBounds.x).toBeGreaterThanOrEqual(mapBounds.x);
   expect(tooltipBounds.x + tooltipBounds.width).toBeLessThanOrEqual(mapBounds.x + mapBounds.width);
+  expect(tooltipBounds.y).toBeGreaterThanOrEqual(mapBounds.y);
+  expect(tooltipBounds.y + tooltipBounds.height).toBeLessThanOrEqual(mapBounds.y + mapBounds.height);
   const marker = map.getByRole('button', { name: betaName });
   await expect(marker).toBeVisible();
   await expect(marker).toHaveAttribute('aria-current', 'true');
