@@ -13,6 +13,8 @@
 - D-011 · Fidelizare și marcarea vizitelor după rol · _superseded-by D-015_
 - D-006 · Gestiunea și blocarea rezervării online · _superseded-by D-018_
 - D-013 · Recepție Admin, Waitlist și export iCalendar · _superseded-by D-019_
+- D-002 · Application stack NestJS PostgreSQL React in Docker · _superseded-by D-020_
+- D-003 · Visual identity and design tokens · _superseded-by D-025_
 
 ---
 
@@ -64,6 +66,30 @@
 - **Rule:** Ioana creează la recepție programări direct CONFIRMED cu nume și telefon, gestionează anulările și mutările în Zi Full și sub 24 h și poate crea sau muta pentru clientele blocate online fără resetare. Waitlist la recepție permite consultarea și expedierea unei oferte active nestrimise cu prioritatea D-004. Descărcarea .ics include programările CONFIRMED din ziua sau săptămâna afișată. Ioana poate exporta una sau ambele agende. Ana poate exporta exclusiv propria agendă. Fluxurile publice respectă D-006, D-007, D-009 și D-010.
 - **Why:** Permite gestionarea programărilor la ghișeu și telefon și importul calendarului cu aceleași limite de acces ca în aplicație.
 - **Evidence:** Q-010, Q-011 și Q-012, cu rolurile precizate în ajustarea Sprintului 4.
+- **Source:** user · confidence high
+
+---
+
+## D-002 · Application stack NestJS PostgreSQL React in Docker
+- **Status:** superseded-by D-020
+- **Date:** 2026-11-18
+- **Replacement:** [D-020 · Runtime, geocodare și estimări pentru P38](DECISIONS.md#d-020--runtime-geocodare-și-estimări-pentru-p38)
+- **Rule:** The backend service is built using NestJS (TypeScript) with PostgreSQL (using ACID transactions and row-level locks for booking concurrency) and scheduled jobs via NestJS Schedule / BullMQ. The frontend is built as a separate React SPA (Vite + Tailwind CSS + FullCalendar). All services run containerized via Docker Compose.
+- **Why:** Provides robust modular architecture, strict type safety across the entire stack, reliable ACID transaction controls for preventing simultaneous double-booking, and clean responsive UI.
+- **Rejected:** Monolithic full-stack framework without container separation; Python/Django or PHP stacks without full TypeScript end-to-end typing.
+- **Evidence:** User decision during P01 project scoping interview answering Q-001 and explicit confirmation: "Da, aprob decizia D-002."
+- **Source:** user · confidence high
+
+---
+
+## D-003 · Visual identity and design tokens
+- **Status:** superseded-by D-025
+- **Date:** 2026-11-18
+- **Replacement:** [D-025 · Identitatea vizuală a interfeței P38](DECISIONS.md#d-025--identitatea-vizuală-a-interfeței-p38)
+- **Rule:** The user interface follows the Warm Minimalist design system documented in docs/design/DESIGN.md: Nude Rose (#C48B71) primary with Terracotta (#9E6B55) and Muted Gold (#D4AF37) accents, warm linen (#FAF7F2) light surface and deep espresso (#1A1716) dark mode, Playfair Display serif for headings with Plus Jakarta Sans for body and UI elements, 4px-based spacing scale, and soft 10-16px border radii.
+- **Why:** Delivers an intimate, refined, high-end boutique beauty salon experience aligned with client expectations and visual benchmarks (GlossGenius, Aesop).
+- **Rejected:** Generic sterile corporate UI kits or cold dark-slate palettes.
+- **Evidence:** User style interview and explicit approval: "Da, aprob decizia D-003. Salvează token-urile în docs/design/DESIGN.md și înregistrează D-003 în docs/agents/DECISIONS.md."
 - **Source:** user · confidence high
 
 ---

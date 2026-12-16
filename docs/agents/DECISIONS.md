@@ -8,13 +8,12 @@
 
 ## Index
 - D-001 · Docker for all server components
-- D-002 · Application stack NestJS PostgreSQL React in Docker
 - D-020 · Runtime, geocodare și estimări pentru P38
 - D-021 · Ordinea opțiunilor și verificarea codurilor P38
 - D-022 · Comparabilitatea și limitele estimării P38
 - D-023 · Limitarea autentificării și verificarea gazdei de deploy P38
 - D-024 · Provizionarea administratorilor P38 prin bootstrap și invitații
-- D-003 · Visual identity and design tokens
+- D-025 · Identitatea vizuală a interfeței P38
 - D-004 · Salon schedule, split interleaving, waitlist locking and Mailpit
 - D-018 · Prag configurabil pentru modificarea rezervărilor
 - D-007 · Waitlist fără cont și asocierea prin e-mail
@@ -41,18 +40,6 @@
 - **Why:** Ensures isolated, reproducible environments and clean separation from host OS dependencies.
 - **Rejected:** Running services directly on host OS without containerization.
 - **Evidence:** User requirement: "vei felosii docker pentru oricce tine de server"
-- **Source:** user · confidence high
-
----
-
-## D-002 · Application stack NestJS PostgreSQL React in Docker
-- **Status:** approved
-- **Date:** 2026-11-18
-- **Confirmed:** 2026-12-04
-- **Rule:** The backend service is built using NestJS (TypeScript) with PostgreSQL (using ACID transactions and row-level locks for booking concurrency) and scheduled jobs via NestJS Schedule / BullMQ. The frontend is built as a separate React SPA (Vite + Tailwind CSS + FullCalendar). All services run containerized via Docker Compose.
-- **Why:** Provides robust modular architecture, strict type safety across the entire stack, reliable ACID transaction controls for preventing simultaneous double-booking, and clean responsive UI.
-- **Rejected:** Monolithic full-stack framework without container separation; Python/Django or PHP stacks without full TypeScript end-to-end typing.
-- **Evidence:** User decision during P01 project scoping interview answering Q-001 and explicit confirmation: "Da, aprob decizia D-002."
 - **Source:** user · confidence high
 
 ---
@@ -104,22 +91,22 @@
 ## D-024 · Provizionarea administratorilor P38 prin bootstrap și invitații
 - **Status:** approved
 - **Date:** 2026-12-11
-- **Confirmed:** 2026-12-11
-- **Rule:** La pornire, perechea `ADMIN_EMAIL` și `ADMIN_PASSWORD` creează sau actualizează administratorul configurat. Parolele se stochează cu scrypt, iar producția primește valorile din GitHub Secrets. Un administrator autentificat poate emite o invitație pentru o adresă exactă cu domeniul `admin.*`. Codul are o singură utilizare, expiră după 24 de ore și se păstrează ca hash. Înscrierea Admin validează și consumă invitația în tranzacția care creează contul și sesiunea. Înscrierea publică acordă rolul `user`.
-- **Why:** Administratorul inițial poate invita școli, iar alegerea domeniului adresei nu conferă singură acces administrativ.
-- **Evidence:** Planul P38 și propunerea D-024 aprobate explicit de utilizator pe 2026-12-11.
+- **Confirmed:** 2026-12-16
+- **Rule:** La pornire, perechea `ADMIN_EMAIL` și `ADMIN_PASSWORD` creează sau actualizează administratorul configurat. Parolele se stochează cu scrypt, iar producția primește valorile din GitHub Secrets. Un administrator autentificat poate emite o invitație pentru o adresă exactă cu domeniul `admin.*`. Codul are o singură utilizare, expiră după 24 de ore și se păstrează ca hash. Înscrierea Admin validează și consumă invitația în tranzacția care creează contul și sesiunea. Înscrierea publică acordă rolul `user` și returnează HTTP 409 dacă adresa are o invitație Admin activă, adică nefolosită și neexpirată. Formularul Admin precompletează adresa din `ADMIN_EMAIL` când este configurată.
+- **Why:** Administratorul inițial poate invita școli, iar rezervarea adresei pe durata invitației permite destinatarului să o valorifice. Acordarea rolului Admin este condiționată de invitația validă.
+- **Evidence:** Planul P38 și propunerea D-024 aprobate explicit de utilizator pe 2026-12-11. Protecția invitațiilor active este implementată în [serviciul de conturi](../../server/src/accounts.ts) și a fost confirmată în actualizarea din 2026-12-16.
+- **Related:** [P38-F-09 · Probele orientative de Bacalaureat](../REQUIREMENTS.md#cerințe-funcționale-obligatorii-must) descrie afișarea în Catalog, în detaliile ofertei și în Comparare. [C-002](CONTRACTS.md#c-002--api-ul-http-p38) leagă contractul răspunsurilor de catalog și al rutelor de cont.
 - **Source:** user · confidence high
 
 ---
 
-## D-003 · Visual identity and design tokens
+## D-025 · Identitatea vizuală a interfeței P38
 - **Status:** approved
-- **Date:** 2026-11-18
-- **Confirmed:** 2026-11-25
-- **Rule:** The user interface follows the Warm Minimalist design system documented in docs/design/DESIGN.md: Nude Rose (#C48B71) primary with Terracotta (#9E6B55) and Muted Gold (#D4AF37) accents, warm linen (#FAF7F2) light surface and deep espresso (#1A1716) dark mode, Playfair Display serif for headings with Plus Jakarta Sans for body and UI elements, 4px-based spacing scale, and soft 10-16px border radii.
-- **Why:** Delivers an intimate, refined, high-end boutique beauty salon experience aligned with client expectations and visual benchmarks (GlossGenius, Aesop).
-- **Rejected:** Generic sterile corporate UI kits or cold dark-slate palettes.
-- **Evidence:** User style interview and explicit approval: "Da, aprob decizia D-003. Salvează token-urile în docs/design/DESIGN.md și înregistrează D-003 în docs/agents/DECISIONS.md."
+- **Date:** 2026-12-16
+- **Confirmed:** 2026-12-16
+- **Rule:** Interfața P38 folosește tema luminoasă cu accent indigo, tipografia de sistem și tokenurile din [Design P38](../design/DESIGN.md). Interfața pentru elevi și părinți păstrează tema luminoasă indiferent de preferința sistemului.
+- **Why:** Catalogul, simulatorul și ecranele de administrare folosesc aceleași repere vizuale și aceleași semnificații pentru stările de admitere.
+- **Evidence:** [Design P38](../design/DESIGN.md), [stilurile implementate](../../frontend/src/styles.css) și confirmarea utilizatorului din 2026-12-16.
 - **Source:** user · confidence high
 
 ---
