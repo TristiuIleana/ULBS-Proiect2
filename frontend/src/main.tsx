@@ -3,7 +3,7 @@ import type { MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AdminLogin, AdminScreen, adminPaths } from './Admin';
 import { api, errorMessage, initialDraft } from './api';
-import type { Account, Catalog, Draft } from './api';
+import type { Account, Draft, PublicCatalog } from './api';
 import { CatalogScreen, SchoolScreen } from './Catalog';
 import { AccountScreen, GuideScreen, Simulator } from './Screens';
 import { Icon, Intro, Status } from './ui';
@@ -26,7 +26,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [issue, setIssue] = useState('');
-  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [catalog, setCatalog] = useState<PublicCatalog | null>(null);
   const [user, updateUser] = useState<Account | null>(null);
   const [draft, setDraft] = useState<Draft>(initialDraft);
   const [logoutIssue, setLogoutIssue] = useState('');
@@ -54,7 +54,7 @@ function App() {
     setLoading(true);
     setIssue('');
     Promise.all([
-      api<Catalog>('/catalog', 'GET', undefined, controller.signal),
+      api<PublicCatalog>('/catalog', 'GET', undefined, controller.signal),
       api<{ user: Account | null }>('/session', 'GET', undefined, controller.signal)
     ]).then(([data, session]) => {
       if (!controller.signal.aborted) {
@@ -69,7 +69,7 @@ function App() {
     return () => controller.abort();
   }, [attempt, setUser]);
 
-  const refreshCatalog = useCallback(async () => { setCatalog(await api<Catalog>('/catalog')); }, []);
+  const refreshCatalog = useCallback(async () => { setCatalog(await api<PublicCatalog>('/catalog')); }, []);
   const navigate = useCallback((destination: string, replace = false) => {
     if (window.location.pathname === destination) return;
     if (replace) history.replaceState(null, '', destination);

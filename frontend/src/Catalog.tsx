@@ -2,7 +2,7 @@ import { Decimal } from 'decimal.js';
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, canonicalGrade, errorMessage, gradeLabel } from './api';
-import type { Catalog, Draft, Geocode, Series } from './api';
+import type { Catalog, Draft, Geocode, PublicCatalog, Series } from './api';
 import { SchoolMap } from './SchoolMap';
 import { Icon, Intro, Margin, PageHero, Status } from './ui';
 
@@ -17,6 +17,20 @@ type Props = {
 
 function schoolPath(id: string) {
   return '/liceu/' + encodeURIComponent(id);
+}
+
+function Baccalaureate({ subjects }: { subjects: Series['latest']['baccalaureate'] }) {
+  return <details className="small">
+    <summary>Materii Bacalaureat</summary>
+    {subjects.compulsory
+      ? <>
+        <p><strong>Proba obligatorie a profilului:</strong> {subjects.compulsory}</p>
+        <p><strong>Proba la alegere a profilului și specializării:</strong> {subjects.electives.join(', ')}.</p>
+        <p className="muted">Poți alege o disciplină studiată în liceu.</p>
+      </>
+      : <p>Materiile nu sunt disponibile pentru acest profil.</p>}
+    <p className="muted">{subjects.note} <a href="https://www.edu.ro/bacalaureat">Bacalaureat pe edu.ro</a></p>
+  </details>;
 }
 
 function ChangeSummary({ series, catalog }: { series: Series[]; catalog: Catalog }) {
@@ -57,6 +71,7 @@ function Compare({ series, catalog }: { series: Series[]; catalog: Catalog }) {
       {offerings.slice(0, 4).map(item => <div key={item.id} className="comparison-offer small">
         <span>{item.latest.name}</span>
         <span className="badge comparison-cutoff">{gradeLabel(item.latestCutoff)} {item.cutoffYear !== null && <span className="muted">({item.cutoffYear})</span>}</span>
+        <Baccalaureate subjects={item.latest.baccalaureate} />
       </div>)}
     </div>;
   }
@@ -178,6 +193,7 @@ export function CatalogScreen({ catalog, context, draft, setDraft, addOption, na
               {item.trend === null
                 ? <p className="result-meta warning with-icon"><Icon name="warning" />Istoric insuficient pentru comparație.</p>
                 : <p className="result-meta with-icon"><Icon name="chart" /><span>Istoric: {gradeLabel(item.min)} – {gradeLabel(item.max)} · Tendință {new Decimal(item.trend).gt(0) ? '+' : ''}{gradeLabel(item.trend)}</span></p>}
+              <div className="result-meta"><Baccalaureate subjects={item.latest.baccalaureate} /></div>
             </article>;
           })}
         </div>
@@ -201,7 +217,7 @@ export function CatalogScreen({ catalog, context, draft, setDraft, addOption, na
 }
 
 export function SchoolScreen({ catalog, id, draft, addOption }: {
-  catalog: Catalog; id: string; draft: Draft; addOption: (id: string) => void
+  catalog: PublicCatalog; id: string; draft: Draft; addOption: (id: string) => void
 }) {
   const school = catalog.schools.find(item => item.id === id);
   if (!school) return <Intro title="Liceul nu a fost găsit"><a href="/">Înapoi la catalog</a></Intro>;
@@ -217,7 +233,9 @@ export function SchoolScreen({ catalog, id, draft, addOption }: {
             <th scope="col">Profil și limbi</th><th scope="col">Locuri</th><th scope="col">Ultima medie</th><th scope="col">Simulator</th></tr></thead>
           <tbody>{offerings.map(row => <tr key={row.year + ':' + row.code}>
             <td>{row.year}</td><td>{row.code}</td><td>{row.name}</td>
-            <td>{[row.profile, row.language, row.bilingual && 'bilingv ' + row.bilingual].filter(Boolean).join(' · ') || '—'}</td>
+            <td>{[row.profile, row.language, row.bilingual && 'bilingv ' + row.bilingual].filter(Boolean).join(' · ') || '—'}
+              <Baccalaureate subjects={row.baccalaureate} />
+            </td>
             <td>{row.seats ?? '—'}</td>
             <td>{gradeLabel(row.cutoff)} {!row.comparable && <span className="badge uncertain">Incert</span>}</td>
             <td><button disabled={draft.options.includes(row.seriesId) || draft.options.length >= 150} onClick={() => addOption(row.seriesId)}>

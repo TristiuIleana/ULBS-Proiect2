@@ -1,9 +1,11 @@
 import Decimal from 'decimal.js';
-import type { Catalog, GeocodedLocation, School, estimate, explore } from '../../server/src/domain';
+import type { ApiController } from '../../server/src/api';
+import type { Catalog, GeocodedLocation, School, estimate } from '../../server/src/domain';
 import type { guide } from '../../server/src/guide';
 
 export type { Catalog, School };
-export type Series = ReturnType<typeof explore>[number];
+export type PublicCatalog = Awaited<ReturnType<ApiController['catalog']>>;
+export type Series = Awaited<ReturnType<ApiController['explore']>>['series'][number];
 export type Simulation = ReturnType<typeof estimate>;
 export type Guide = typeof guide;
 

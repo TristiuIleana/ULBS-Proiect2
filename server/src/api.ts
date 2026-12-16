@@ -5,6 +5,7 @@ import {
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { Accounts } from './accounts';
+import { baccalaureateSubjects } from './baccalaureate';
 import { Database } from './database';
 import {
   admissionYearSchema, distanceKm, estimate, explore, gradeSchema, offeringCreateSchema,
@@ -61,15 +62,24 @@ export class ApiController {
   }
 
   @Get('catalog')
-  catalog() {
-    return this.db.catalog();
+  async catalog() {
+    const catalog = await this.db.catalog();
+    return {
+      ...catalog,
+      offerings: catalog.offerings.map(offering => ({ ...offering, baccalaureate: baccalaureateSubjects(offering) }))
+    };
   }
 
   @Get('explore')
   async explore(@Query('grade') input: unknown) {
     const grade = input === undefined ? null : validate(gradeSchema, input);
     const catalog = await this.db.catalog();
-    return { series: explore(catalog, grade) };
+    return {
+      series: explore(catalog, grade).map(series => ({
+        ...series,
+        latest: { ...series.latest, baccalaureate: baccalaureateSubjects(series.latest) }
+      }))
+    };
   }
 
   @Get('guide')

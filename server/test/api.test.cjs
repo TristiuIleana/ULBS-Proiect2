@@ -130,6 +130,24 @@ test('migrates PostgreSQL, loads the official catalog for three years and separa
   assert.deepEqual(checked.map((key) => rows.get(key)), ['-1.17', '0', '-0.57', '2.35', '-0.55']);
 });
 
+test('includes known and unmapped Bacalaureat subjects in public catalog and exploration responses', async () => {
+  const adminCookie = await loginAsAdmin('/api/login');
+  assert.equal((await request('/api/admin/import', 'POST', annualCatalog, adminCookie)).status, 201);
+
+  const catalog = await (await request('/api/catalog')).json();
+  const exploration = await (await request('/api/explore')).json();
+  for (const offerings of [catalog.offerings, exploration.series.map(({ latest }) => latest)]) {
+    const real = offerings.find(row => row.year === 2026 && row.code === '101');
+    assert.equal(real.baccalaureate.compulsory, 'Matematică');
+    assert.deepEqual(real.baccalaureate.electives, ['Fizică', 'Chimie', 'Biologie', 'Informatică']);
+    assert.match(real.baccalaureate.note, /reper orientativ/i);
+    const unmapped = offerings.find(row => row.year === 2027 && row.code === 'example-code');
+    assert.equal(unmapped.baccalaureate.compulsory, null);
+    assert.deepEqual(unmapped.baccalaureate.electives, []);
+    assert.match(unmapped.baccalaureate.note, /metodologia/i);
+  }
+});
+
 test('returns a cached local location and distances for a known school address', async () => {
   const catalog = await (await request('/api/catalog')).json();
   const school = catalog.schools.find((row) => row.address && row.latitude !== null && row.longitude !== null);
