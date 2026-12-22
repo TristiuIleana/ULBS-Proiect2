@@ -35,7 +35,7 @@
 | Metodă și cale | Acces | Cerere | Răspuns de succes |
 | --- | --- | --- | --- |
 | `GET /session` | Public | — | `200 { user: User \| null }`. |
-| `POST /register` | Public | `{ email, password }`. | `201 { user: User }`, cu rolul `user` și cookie de sesiune. Contul existent sau invitația Admin activă pentru adresă produce `409`. |
+| `POST /register` | Public | `{ email, password }`. | `201 { user: User }`, cu rolul `user` și cookie de sesiune. Domeniile `admin.*`, adresa de bootstrap, conturile existente și adresele cu invitație Admin activă produc `409`. |
 | `POST /accounts/register` | Public | Aceeași schemă ca `/register`. | Alias cu același răspuns și aceeași limită de încercări. |
 | `POST /login` | Public | `{ email, password }`. | `200 { user: User }` și cookie de sesiune. |
 | `POST /logout` | Public | — | `200 { user: null }`. Revocă sesiunea furnizată și șterge cookie-ul. |
@@ -45,10 +45,12 @@
 | `POST /password-change` | Elev | `{ currentPassword, password }`. | `204`. Păstrează sesiunea curentă și revocă celelalte sesiuni și codurile de resetare. |
 | `GET /admin/login-hint` | Public | — | `200 { email: string \| null }`. Folosește `ADMIN_EMAIL` pentru precompletare când este configurat. |
 | `POST /admin/login` | Public | `{ email, password }` ale unui Admin. | `200 { user: User }` și cookie de sesiune. Un cont fără rolul Admin primește `401` pe această rută. |
-| `POST /admin/invitations` | Admin | `{ email }`, cu domeniul `admin.*`. | `201 { code, expiresAt }`. Codul are 64 de caractere hexazecimale, este de unică folosință și expiră după 24 de ore. `expiresAt` este o dată ISO 8601. |
+| `POST /admin/invitations` | Admin | `{ email }`, cu domeniul `admin.*`. | `201 { code, expiresAt }`. Codul are 64 de caractere hexazecimale, este de unică folosință și expiră după 24 de ore. `expiresAt` este o dată ISO 8601. O adresă ocupată sau rezervată pentru bootstrap produce `409`. |
 | `POST /admin/register` | Public | `{ email, password, code }`. Adresa cu domeniul `admin.*` trebuie să corespundă invitației active. | `201 { user: User }`, cu rolul `admin` și cookie de sesiune. |
 
 Loginurile folosesc împreună limita de 10 încercări per IP în 15 minute. Înscrierea publică, înscrierea Admin, cererea de resetare, confirmarea și schimbarea parolei au fiecare un contor separat, cu aceleași limite. Contoarele sunt păstrate în PostgreSQL.
+
+Geocodarea are un contor PostgreSQL separat, cu 30 de cereri per IP într-un minut de la prima cerere. Depășirea cotei întoarce `429` cu antetul `Retry-After`, în secunde.
 
 ## Administrarea catalogului
 
@@ -68,7 +70,7 @@ Toate rutele din acest tabel cer rolul Admin. Anii din corp sunt numere întregi
 | `POST /admin/import/preview` | `Catalog` pentru import. | `200 { added, updated, unchanged, records, warnings }`. Previzualizarea nu scrie în catalog. |
 | `POST /admin/import` | `Catalog` pentru import. | `201 { records, warnings }`. Importul aplică modificările într-o tranzacție. |
 
-Pentru scrierea unui liceu, `name` are 1–250 de caractere, `address` are 1–400 de caractere fără NUL, iar coordonatele sunt fie ambele `null`, fie ambele numere în intervalele `[-90, 90]` și `[-180, 180]`. La crearea unei oferte, `code` are 1–80 de caractere. La crearea sau editarea detaliilor unei oferte, `name` are 1–500 de caractere, `language` și `seriesId` au 1–250, iar `comparable` este boolean.
+Pentru scrierea unui liceu, `name` are 1–250 de caractere, `address` are 1–400 de caractere, iar coordonatele sunt fie ambele `null`, fie ambele numere în intervalele `[-90, 90]` și `[-180, 180]`. La crearea unei oferte, `code` are 1–80 de caractere. La crearea sau editarea detaliilor unei oferte, `name` are 1–500 de caractere, `language` și `seriesId` au 1–250, iar `comparable` este boolean. Câmpurile text de catalog, inclusiv cele din import, și identificatorii text din căi nu acceptă NUL.
 
 La import, `years`, `schools` și `offerings` au cel puțin o intrare. Anii și ID-urile liceelor trebuie să fie unice, iar fiecare ofertă trebuie să trimită la un an și un liceu din document. Perechea `(year, code)` este unică. O serie poate avea cel mult o ofertă comparabilă într-un an. Câmpurile `bilingual`, `track`, `attendance`, `dual` și `occupied` pot lipsi la import. Schema completă este în [validatoarele catalogului](../server/src/domain.ts).
 
@@ -82,7 +84,7 @@ Erorile JSON au de regulă `{ statusCode, message }` și pot include câmpul `er
 | `401` | Sesiune lipsă sau expirată, credențiale greșite ori parolă curentă incorectă. Exemple „Autentifică-te pentru a continua.” și „E-mail sau parolă incorectă.” |
 | `403` | Sesiune fără rolul cerut sau origine respinsă. Exemple „Ai nevoie de acces de administrator.” și „Origine neacceptată.” |
 | `404` | Rută API necunoscută ori resursă inexistentă la o operație asupra catalogului. Exemplu „Specializare inexistentă pentru anul ales.” |
-| `409` | Cont existent, adresă rezervată de o invitație Admin activă sau conflict de an, cod ori mapare. Exemplu „Adresa de e-mail nu este disponibilă pentru înregistrare.” |
+| `409` | Cont existent, adresă rezervată, invitație pentru o adresă ocupată sau conflict de an, cod ori mapare. Exemplu „Adresa de e-mail nu este disponibilă pentru înregistrare.” |
 | `413` | Corp JSON peste limita parserului de 4 MB. |
 | `429` | Limita de încercări a fost depășită. Antetul `Retry-After` indică timpul de așteptare în secunde. |
 | `500` | Eroare internă neașteptată, cu mesaj generic „Internal server error”. |

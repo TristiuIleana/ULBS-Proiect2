@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { randomBytes } = require('node:crypto');
+const { createHash, randomBytes } = require('node:crypto');
 const { URL } = require('node:url');
 const { after, afterEach, before, beforeEach, test } = require('node:test');
 const { Pool } = require('pg');
@@ -153,6 +153,29 @@ test('rejects NUL in profile fields and returns a generic 400 for malformed JSON
   assert.equal(malformed.status, 400);
   assert.deepEqual(await malformed.json(), { statusCode: 400, message: 'Corpul cererii nu conține JSON valid.' });
   assert.match(malformed.headers.get('content-security-policy'), /script-src 'self'/);
+});
+
+test('returns a validation 400 before writing an Admin edit or import containing NUL', async () => {
+  const cookie = await loginAsAdmin();
+  const catalogBefore = await (await request('/api/admin/catalog', 'GET', undefined, cookie)).json();
+  const historyBefore = await (await request('/api/admin/history', 'GET', undefined, cookie)).json();
+  const school = catalogBefore.schools.find(school => school.address);
+  assert.ok(school);
+  const { id, address, latitude, longitude } = school;
+  const invalidName = 'Denumire de test' + String.fromCharCode(0);
+  const edit = { name: invalidName, address, latitude, longitude };
+  const imported = { ...annualCatalog, schools: [{ ...annualCatalog.schools[0], name: invalidName }] };
+  for (const [path, method, body, field] of [
+    ['/api/admin/schools/' + encodeURIComponent(id), 'PATCH', edit, 'name'],
+    ['/api/admin/import/preview', 'POST', imported, 'schools.0.name'],
+    ['/api/admin/import', 'POST', imported, 'schools.0.name']
+  ]) {
+    const response = await request(path, method, body, cookie);
+    assert.equal(response.status, 400, path);
+    assert.deepEqual((await response.json()).message, [field + ': Textul conține un caracter nepermis.']);
+  }
+  assert.deepEqual(await (await request('/api/admin/catalog', 'GET', undefined, cookie)).json(), catalogBefore);
+  assert.deepEqual(await (await request('/api/admin/history', 'GET', undefined, cookie)).json(), historyBefore);
 });
 
 test('requires a valid source for cookie writes and sets CSP and HSTS on HTTPS', async () => {
@@ -517,7 +540,7 @@ test('only administrators issue invitations and only the invited address can red
   const issue = (target, cookie) => request('/api/admin/invitations', 'POST', { email: target }, cookie);
   const redeem = (target, code) => request('/api/admin/register', 'POST', { email: target, code, password });
   assert.equal((await issue(email)).status, 401);
-  const publicUser = await request('/api/register', 'POST', { email: 'elev@admin.test', password });
+  const publicUser = await request('/api/register', 'POST', { email: 'elev@example.test', password });
   assert.equal(publicUser.status, 201);
   assert.equal((await publicUser.json()).user.role, 'user');
   const publicCookie = publicUser.headers.get('set-cookie').split(';')[0];
@@ -555,21 +578,24 @@ test('rejects expired invitations and does not promote an existing public accoun
   const adminCookie = await loginAsAdmin();
   const email = 'existent@admin.test';
   const password = randomBytes(22).toString('hex');
-  const user = await request('/api/register', 'POST', { email, password });
+  const ordinaryEmail = 'existent@example.test';
+  const user = await request('/api/register', 'POST', { email: ordinaryEmail, password });
   assert.equal(user.status, 201);
-  const invitation = await request('/api/admin/invitations', 'POST', { email }, adminCookie);
-  assert.equal(invitation.status, 201);
-  const { code } = await invitation.json();
+  await pool.query(`UPDATE "${schema}".p38_users SET email=$1 WHERE email=$2`, [email, ordinaryEmail]);
+  assert.equal((await request('/api/admin/invitations', 'POST', { email }, adminCookie)).status, 409);
+  // Keep the rejection test for pre-existing invitations issued before address reservation.
+  const code = randomBytes(32).toString('hex');
+  await pool.query(`INSERT INTO "${schema}".p38_admin_invitations VALUES ($1,$2,now() + interval '1 day')`,
+    [createHash('sha256').update(code).digest('hex'), email]);
   const cookie = user.headers.get('set-cookie').split(';')[0];
   assert.equal((await request('/api/admin/register', 'POST', { email, code, password })).status, 409);
   assert.equal((await request('/api/admin/catalog', 'GET', undefined, cookie)).status, 403);
   await pool.query(`UPDATE "${schema}".p38_admin_invitations
     SET expires_at = now() - interval '1 minute' WHERE email=$1`, [email]);
   assert.equal((await request('/api/admin/register', 'POST', { email, code, password })).status, 400);
-  const expiredEmail = 'expirat@admin.test';
-  assert.equal((await request('/api/admin/invitations', 'POST', { email: expiredEmail }, adminCookie)).status, 201);
-  await pool.query(`UPDATE "${schema}".p38_admin_invitations
-    SET expires_at = now() - interval '1 minute' WHERE email=$1`, [expiredEmail]);
+  const expiredEmail = 'expirat@example.test';
+  await pool.query(`INSERT INTO "${schema}".p38_admin_invitations VALUES ($1,$2,now() - interval '1 minute')`,
+    [randomBytes(32).toString('hex'), expiredEmail]);
   assert.equal((await request('/api/accounts/register', 'POST', { email: expiredEmail, password })).status, 201);
 });
 
@@ -606,4 +632,167 @@ test('bootstraps, updates and restarts the configured administrator without reta
     delete process.env.ADMIN_EMAIL;
     delete process.env.ADMIN_PASSWORD;
   }
+});
+
+test('isolates two profiles and rejects a profile write without a session', async () => {
+  const profiles = [
+    { grade: '8.40', address: 'Adresă de test A', options: ['2024:113'] },
+    { grade: '9.10', address: 'Adresă de test B', options: ['2024:130'] }
+  ];
+  assert.equal((await request('/api/profile', 'PUT', profiles[0])).status, 401);
+  const cookies = [];
+  const accountIds = [];
+  for (const name of ['profile-a', 'profile-b']) {
+    const registration = await request('/api/register', 'POST', {
+      email: name + '@example.test', password: randomBytes(22).toString('hex')
+    });
+    assert.equal(registration.status, 201);
+    cookies.push(registration.headers.get('set-cookie').split(';')[0]);
+    accountIds.push((await registration.json()).user.id);
+  }
+  for (const [index, profile] of profiles.entries()) {
+    const saved = await request('/api/profile', 'PUT', { ...profile, id: accountIds[1 - index] }, cookies[index]);
+    assert.equal(saved.status, 200);
+    assert.equal((await saved.json()).user.id, accountIds[index]);
+  }
+  for (const [index, profile] of profiles.entries()) {
+    const { user } = await (await request('/api/session', 'GET', undefined, cookies[index])).json();
+    assert.deepEqual({ grade: user.grade, address: user.address, options: user.options }, profile);
+  }
+});
+
+test('reserves administrator addresses before invitation issuance', async () => {
+  const password = randomBytes(22).toString('hex');
+  for (const email of ['new-school@admin.example.test', process.env.P38_ADMIN_EMAIL]) {
+    const registration = await request('/api/register', 'POST', { email, password });
+    assert.equal(registration.status, 409);
+    assert.equal(registration.headers.has('set-cookie'), false);
+  }
+});
+
+test('moves the tracked bootstrap account and revokes its previous session', async () => {
+  const oldCookie = await loginAsAdmin();
+  const invitedEmail = 'independent@admin.example.test';
+  const invitation = await request('/api/admin/invitations', 'POST', { email: invitedEmail }, oldCookie);
+  const { code } = await invitation.json();
+  const invited = await request('/api/admin/register', 'POST', {
+    email: invitedEmail, code, password: randomBytes(22).toString('hex')
+  });
+  assert.equal(invited.status, 201);
+  const invitedCookie = invited.headers.get('set-cookie').split(';')[0];
+  const { user: previous } = await (await request('/api/session', 'GET', undefined, oldCookie)).json();
+  const email = 'new-bootstrap@example.test';
+  const password = randomBytes(22).toString('hex');
+  process.env.ADMIN_EMAIL = email;
+  process.env.ADMIN_PASSWORD = password;
+  try {
+    await app.close();
+    app = undefined;
+    await start();
+    const current = await request('/api/admin/login', 'POST', { email, password });
+    assert.equal(current.status, 200);
+    assert.equal((await current.json()).user.id, previous.id);
+    assert.equal((await request('/api/admin/catalog', 'GET', undefined, oldCookie)).status, 401);
+    const oldLogin = await request('/api/admin/login', 'POST', {
+      email: previous.email, password: adminPassword
+    });
+    assert.equal(oldLogin.status, 401);
+    assert.equal((await request('/api/admin/catalog', 'GET', undefined, invitedCookie)).status, 200);
+  } finally {
+    delete process.env.ADMIN_EMAIL;
+    delete process.env.ADMIN_PASSWORD;
+  }
+});
+
+test('keeps the previous bootstrap administrator when the destination address is occupied', async () => {
+  const adminCookie = await loginAsAdmin();
+  const { user: previousAdmin } = await (await request('/api/session', 'GET', undefined, adminCookie)).json();
+  const email = 'occupied-bootstrap@example.test';
+  const password = randomBytes(22).toString('hex');
+  const registration = await request('/api/register', 'POST', { email, password });
+  assert.equal(registration.status, 201);
+  const memberCookie = registration.headers.get('set-cookie').split(';')[0];
+  const { user: existingMember } = await registration.json();
+  assert.equal(existingMember.role, 'user');
+
+  await app.close();
+  app = undefined;
+  process.env.ADMIN_EMAIL = email;
+  process.env.ADMIN_PASSWORD = randomBytes(22).toString('hex');
+  try {
+    await assert.rejects(createApplication(), /P38 admin bootstrap address is already in use/);
+  } finally {
+    delete process.env.ADMIN_EMAIL;
+    delete process.env.ADMIN_PASSWORD;
+  }
+
+  await start();
+  assert.deepEqual((await (await request('/api/session', 'GET', undefined, adminCookie)).json()).user, previousAdmin);
+  assert.deepEqual((await (await request('/api/session', 'GET', undefined, memberCookie)).json()).user, existingMember);
+  const oldLogin = await loginAsAdmin();
+  assert.equal((await request('/api/admin/catalog', 'GET', undefined, oldLogin)).status, 200);
+});
+
+test('upgrades an existing database only after identifying its bootstrap administrator', async () => {
+  const oldCookie = await loginAsAdmin();
+  const { user: previous } = await (await request('/api/session', 'GET', undefined, oldCookie)).json();
+  await app.close();
+  app = undefined;
+  await pool.query(`
+    DROP TABLE "${schema}".p38_bootstrap_admin;
+    ALTER TABLE "${schema}".p38_address_cache DROP COLUMN expires_at;
+    DELETE FROM "${schema}".p38_migrations WHERE version=6
+  `);
+  process.env.P38_DEPLOYMENT = 'production';
+  process.env.ADMIN_EMAIL = 'replacement@example.test';
+  process.env.ADMIN_PASSWORD = randomBytes(22).toString('hex');
+  process.env.P38_RESET_SMTP_URL = 'smtp://mailpit:1025';
+  process.env.P38_RESET_FROM = 'test@example.test';
+  try {
+    await assert.rejects(createApplication(), /requires P38_PREVIOUS_BOOTSTRAP_EMAIL/);
+    process.env.P38_PREVIOUS_BOOTSTRAP_EMAIL = previous.email;
+    await start();
+    const login = await request('/api/admin/login', 'POST', {
+      email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD
+    });
+    assert.equal(login.status, 200);
+    assert.equal((await login.json()).user.id, previous.id);
+    assert.equal((await request('/api/admin/catalog', 'GET', undefined, oldCookie)).status, 401);
+  } finally {
+    for (const key of ['P38_DEPLOYMENT', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'P38_RESET_SMTP_URL',
+      'P38_RESET_FROM', 'P38_PREVIOUS_BOOTSTRAP_EMAIL']) delete process.env[key];
+  }
+});
+
+test('gives geocoding a persistent quota separate from login', async () => {
+  const body = { address: 'Sibiu' };
+  const responses = await Promise.all(Array.from({ length: 30 }, () => request('/api/geocode', 'POST', body)));
+  assert.ok(responses.every(response => response.status === 200));
+  await app.close();
+  app = undefined;
+  await start();
+  const blocked = await request('/api/geocode', 'POST', body);
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+  await loginAsAdmin();
+});
+
+test('expires cached coordinates and bounds concurrent cache writes', async () => {
+  const cache = `"${schema}".p38_address_cache`;
+  const address = 'Sibiu';
+  const first = await request('/api/geocode', 'POST', { address });
+  assert.equal(first.status, 200);
+  const { location } = await first.json();
+  assert.ok(location);
+  await pool.query(`UPDATE ${cache} SET expires_at = now() - interval '1 minute', latitude = 0`);
+  const refreshed = await request('/api/geocode', 'POST', { address });
+  assert.deepEqual((await refreshed.json()).location, location);
+  await pool.query(`INSERT INTO ${cache} (key, latitude, longitude, precision, expires_at)
+    SELECT 'fixture-' || id, 0, 0, 'locality', now() + interval '1 hour' FROM generate_series(1, 9999) id`);
+  const responses = await Promise.all(['Alba, Sibiu', 'Centru, Sibiu'].map(address =>
+    request('/api/geocode', 'POST', { address })));
+  assert.ok(responses.every(response => response.status === 200));
+  assert.ok((await Promise.all(responses.map(response => response.json()))).every(result => result.matched));
+  const { rows: [total] } = await pool.query(`SELECT count(*)::int AS count FROM ${cache}`);
+  assert.equal(total.count, 10_000);
 });

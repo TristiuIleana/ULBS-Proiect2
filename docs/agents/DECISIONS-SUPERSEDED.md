@@ -15,6 +15,7 @@
 - D-013 · Recepție Admin, Waitlist și export iCalendar · _superseded-by D-019_
 - D-002 · Application stack NestJS PostgreSQL React in Docker · _superseded-by D-020_
 - D-003 · Visual identity and design tokens · _superseded-by D-025_
+- D-024 · Provizionarea administratorilor P38 prin bootstrap și invitații · _superseded-by D-026_
 
 ---
 
@@ -90,6 +91,17 @@
 - **Why:** Delivers an intimate, refined, high-end boutique beauty salon experience aligned with client expectations and visual benchmarks (GlossGenius, Aesop).
 - **Rejected:** Generic sterile corporate UI kits or cold dark-slate palettes.
 - **Evidence:** User style interview and explicit approval: "Da, aprob decizia D-003. Salvează token-urile în docs/design/DESIGN.md și înregistrează D-003 în docs/agents/DECISIONS.md."
+- **Source:** user · confidence high
+
+---
+
+## D-024 · Provizionarea administratorilor P38 prin bootstrap și invitații
+- **Status:** superseded-by D-026
+- **Date:** 2026-12-11
+- **Rule:** La pornire, perechea `ADMIN_EMAIL` și `ADMIN_PASSWORD` creează sau actualizează administratorul configurat. Parolele se stochează cu scrypt, iar producția primește valorile din GitHub Secrets. Un administrator autentificat poate emite o invitație pentru o adresă exactă cu domeniul `admin.*`. Codul are o singură utilizare, expiră după 24 de ore și se păstrează ca hash. Înscrierea Admin validează și consumă invitația în tranzacția care creează contul și sesiunea. Înscrierea publică acordă rolul `user` și returnează HTTP 409 dacă adresa are o invitație Admin activă, adică nefolosită și neexpirată. Formularul Admin precompletează adresa din `ADMIN_EMAIL` când este configurată.
+- **Why:** Administratorul inițial poate invita școli, iar rezervarea adresei pe durata invitației permite destinatarului să o valorifice. Acordarea rolului Admin este condiționată de invitația validă.
+- **Evidence:** Planul P38 și propunerea D-024 aprobate explicit de utilizator pe 2026-12-11. Protecția invitațiilor active este implementată în [serviciul de conturi](../../server/src/accounts.ts) și a fost confirmată în actualizarea din 2026-12-16.
+- **Related:** [P38-F-09 · Probele orientative de Bacalaureat](../REQUIREMENTS.md#cerințe-funcționale-obligatorii-must) descrie afișarea în Catalog, în detaliile ofertei și în Comparare. [C-002](CONTRACTS.md#c-002--api-ul-http-p38) leagă contractul răspunsurilor de catalog și al rutelor de cont.
 - **Source:** user · confidence high
 
 ---

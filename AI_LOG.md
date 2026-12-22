@@ -86,3 +86,10 @@ La remediere, Codex a verificat prin HTTP sursa Ministerului, a implementat marc
 - Am primit: rate limit în baza de date, verificări CSRF, 400 pe inputuri greșite, CSP și HSTS, documentarea celor 31 de rute în API.md / C-002 și actualizarea D-002, D-003 și D-024.
 - Ce am corectat/respins și de ce: am vrut limite persistente (nu doar în memorie), header-ele CSP și HSTS active și modificarea deciziilor vechi doar cu trimitere clară la deciziile P38 în vigoare.
 - Ce am învățat: codul, testele, securitatea și registrul de decizii trebuie aduse la același numitor comun înainte de predare.
+
+### Remedierea auditului de securitate pornind de la `79565a5`
+
+- Cerere aprobată. Remedierea configurației Admin și SMTP, rezervarea adreselor administrative, păstrarea identității administratorului de bootstrap la rotație, validarea NUL, limitarea geocodării și izolarea profilurilor. Parola PostgreSQL din istoricul Git și procedura de rotație sunt documentate în [README](README.md#parola-postgresql-din-istoricul-git). Rotația rămâne neconfirmată.
+- Implementare. Configurația se validează înainte de publicare și la pornirea în producție. PostgreSQL păstrează ID-ul administratorului de bootstrap și aplică limita separată de 30 de cereri de geocodare pe minut per IP. Cache-ul expiră după 24 de ore și are un plafon de 10.000 de intrări. D-026 înlocuiește D-024, iar D-020 și contractul C-002 consemnează regulile actuale.
+- Verificare izolată. Prima rundă a trecut 48 de teste Node cu PostgreSQL, 7 teste Chromium, auditul npm fără vulnerabilități, buildul și smoke-ul Docker. După completarea testelor de editare și import Admin cu răspuns HTTP 400 pentru NUL și de refuz al schimbării bootstrap către o adresă ocupată, au trecut 50 de teste Node cu PostgreSQL, aceleași 7 teste Chromium și lintul.
+- Limite. Schimbările sunt în worktree-ul `fix/p38-security-remediation`. Fișierul local `docker-compose.yml` și rândurile `P38-F-06`, `P38-TW-06` și `P38-DOD-04` au rămas intacte. Verificarea nu a inclus publicarea remediilor sau un deploy în producție.

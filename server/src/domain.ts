@@ -1,6 +1,10 @@
 import Decimal from 'decimal.js';
 import { z } from 'zod';
 
+export function databaseText(schema: z.ZodString) {
+  return schema.refine(value => !value.includes('\0'), 'Textul conține un caracter nepermis.');
+}
+
 export const gradeSchema = z.string().regex(/^\d{1,2}(?:\.\d{1,6})?$/)
   .pipe(z.string().refine((value) => {
     const grade = new Decimal(value);
@@ -8,9 +12,9 @@ export const gradeSchema = z.string().regex(/^\d{1,2}(?:\.\d{1,6})?$/)
   }));
 
 export const schoolSchema = z.object({
-  id: z.string().min(1).max(200),
-  name: z.string().min(1).max(250),
-  address: z.string().max(400),
+  id: databaseText(z.string().min(1).max(200)),
+  name: databaseText(z.string().min(1).max(250)),
+  address: databaseText(z.string().max(400)),
   latitude: z.number().min(-90).max(90).nullable(),
   longitude: z.number().min(-180).max(180).nullable()
 });
@@ -19,15 +23,15 @@ export const admissionYearSchema = z.number().int().min(2000).max(2100);
 
 export const offeringSchema = z.object({
   year: admissionYearSchema,
-  code: z.string().min(1).max(80),
-  schoolId: z.string().min(1).max(200),
-  seriesId: z.string().min(1).max(250),
-  profile: z.string().max(250),
-  name: z.string().min(1).max(500),
-  language: z.string().max(250),
-  bilingual: z.string().max(250).default(''),
-  track: z.string().max(250).default(''),
-  attendance: z.string().max(250).default(''),
+  code: databaseText(z.string().min(1).max(80)),
+  schoolId: databaseText(z.string().min(1).max(200)),
+  seriesId: databaseText(z.string().min(1).max(250)),
+  profile: databaseText(z.string().max(250)),
+  name: databaseText(z.string().min(1).max(500)),
+  language: databaseText(z.string().max(250)),
+  bilingual: databaseText(z.string().max(250)).default(''),
+  track: databaseText(z.string().max(250)).default(''),
+  attendance: databaseText(z.string().max(250)).default(''),
   dual: z.boolean().default(false),
   seats: z.number().int().min(0).max(10_000).nullable(),
   occupied: z.number().int().min(0).max(10_000).nullable().default(null),
@@ -36,8 +40,8 @@ export const offeringSchema = z.object({
 });
 
 export const schoolEditSchema = schoolSchema.omit({ id: true }).extend({
-  name: z.string().trim().min(1).max(250),
-  address: z.string().trim().min(1).max(400)
+  name: databaseText(z.string().trim().min(1).max(250)),
+  address: databaseText(z.string().trim().min(1).max(400))
 }).refine(({ latitude, longitude }) => (latitude === null) === (longitude === null), {
   path: ['longitude'], message: 'Completează ambele coordonate sau lasă ambele câmpuri goale.'
 });
@@ -46,14 +50,14 @@ export const offeringResultsSchema = offeringSchema.pick({ cutoff: true, seats: 
 
 export const offeringDetailsSchema = offeringSchema.pick({ name: true, language: true, seriesId: true, comparable: true })
   .extend({
-    name: z.string().trim().min(1).max(500),
-    language: z.string().trim().min(1).max(250),
-    seriesId: z.string().trim().min(1).max(250)
+    name: databaseText(z.string().trim().min(1).max(500)),
+    language: databaseText(z.string().trim().min(1).max(250)),
+    seriesId: databaseText(z.string().trim().min(1).max(250))
   });
 
 export const offeringCreateSchema = offeringDetailsSchema.extend({
   year: admissionYearSchema,
-  code: z.string().trim().min(1).max(80),
+  code: databaseText(z.string().trim().min(1).max(80)),
   schoolId: offeringSchema.shape.schoolId
 });
 
@@ -61,8 +65,8 @@ export const catalogSchema = z.object({
   years: z.array(z.number().int().min(2000).max(2100)).min(1).max(100),
   schools: z.array(schoolSchema).min(1).max(2000),
   offerings: z.array(offeringSchema).min(1).max(25_000),
-  sources: z.array(z.object({ year: z.number().int(), url: z.string().url() })).max(300),
-  warnings: z.array(z.string().max(1000)).max(25_000)
+  sources: z.array(z.object({ year: z.number().int(), url: databaseText(z.string().url()) })).max(300),
+  warnings: z.array(databaseText(z.string().max(1000))).max(25_000)
 }).superRefine((catalog, ctx) => {
   const schoolIds = new Set(catalog.schools.map(({ id }) => id));
   const years = new Set(catalog.years);

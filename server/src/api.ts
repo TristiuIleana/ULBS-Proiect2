@@ -8,19 +8,15 @@ import { Accounts } from './accounts';
 import { baccalaureateSubjects } from './baccalaureate';
 import { Database } from './database';
 import {
-  admissionYearSchema, distanceKm, estimate, explore, gradeSchema, offeringCreateSchema,
+  admissionYearSchema, databaseText, distanceKm, estimate, explore, gradeSchema, offeringCreateSchema,
   offeringDetailsSchema, offeringResultsSchema, schoolEditSchema
 } from './domain';
 import { guide } from './guide';
 import { optionsPdf } from './pdf';
 
-const invalidText = 'Textul conține un caracter nepermis.';
-const hasNoNul = (value: string) => !value.includes('\0');
-const optionalAddress = z.string().trim().max(400).refine(hasNoNul, invalidText);
-const schoolInputSchema = schoolEditSchema.refine(school => hasNoNul(school.address), {
-  path: ['address'], message: invalidText
-});
-const optionsSchema = z.array(z.string().min(1).max(250).refine(hasNoNul, invalidText)).max(150)
+const optionalAddress = databaseText(z.string().trim().max(400));
+const textParam = databaseText(z.string());
+const optionsSchema = z.array(databaseText(z.string().min(1).max(250))).max(150)
   .refine((options) => new Set(options).size === options.length, 'Elimină opțiunile duplicate.');
 const emailSchema = z.string().trim().toLowerCase().max(254).email();
 const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(200) });
@@ -39,7 +35,7 @@ const adminRegistrationSchema = registrationSchema.extend({
 });
 const profileSchema = z.object({ grade: gradeSchema.nullable(), address: optionalAddress, options: optionsSchema });
 const simulatorSchema = z.object({ grade: gradeSchema, options: optionsSchema });
-const mappingSchema = z.object({ seriesId: z.string().trim().min(1).max(250), comparable: z.boolean() });
+const mappingSchema = z.object({ seriesId: databaseText(z.string().trim().min(1).max(250)), comparable: z.boolean() });
 const yearParam = z.string().regex(/^\d{4}$/).transform(Number).pipe(admissionYearSchema);
 
 function validate<T>(schema: z.ZodType<T>, input: unknown): T {
@@ -94,8 +90,9 @@ export class ApiController {
 
   @Post('geocode')
   @HttpCode(200)
-  async geocode(@Body() body: unknown) {
-    const { address } = validate(z.object({ address: optionalAddress.min(3) }), body);
+  async geocode(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    await this.accounts.limitRequest(request, response, 'geocode');
+    const { address } = validate(z.object({ address: databaseText(z.string().trim().min(3).max(400)) }), body);
     const origin = await this.db.geocode(address);
     if (!origin) return { matched: false, location: null, distances: {} };
     const catalog = await this.db.catalog();
@@ -135,7 +132,7 @@ export class ApiController {
 
   @Post(['register', 'accounts/register'])
   async register(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    await this.accounts.limitLogin(request, response, 'register');
+    await this.accounts.limitRequest(request, response, 'register');
     const { email, password } = validate(registrationSchema, body);
     const account = await this.accounts.register(email, password);
     return { user: await this.accounts.startSession(request, response, account) };
@@ -144,7 +141,7 @@ export class ApiController {
   @Post('login')
   @HttpCode(200)
   async login(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    await this.accounts.limitLogin(request, response);
+    await this.accounts.limitRequest(request, response);
     const { email, password } = validate(loginSchema, body);
     const account = await this.accounts.authenticate(email, password);
     return { user: await this.accounts.startSession(request, response, account) };
@@ -160,7 +157,7 @@ export class ApiController {
   @Post('password-reset/request')
   @HttpCode(202)
   async requestPasswordReset(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    await this.accounts.limitLogin(request, response, 'reset');
+    await this.accounts.limitRequest(request, response, 'reset');
     const { email } = validate(loginSchema.pick({ email: true }), body);
     await this.accounts.requestPasswordReset(email);
     return { accepted: true };
@@ -169,7 +166,7 @@ export class ApiController {
   @Post('password-reset/confirm')
   @HttpCode(204)
   async resetPassword(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    await this.accounts.limitLogin(request, response, 'confirm');
+    await this.accounts.limitRequest(request, response, 'confirm');
     const { email, code, password } = validate(resetConfirmationSchema, body);
     await this.accounts.resetPassword(email, code, password);
   }
@@ -177,7 +174,7 @@ export class ApiController {
   @Post('password-change')
   @HttpCode(204)
   async changePassword(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    await this.accounts.limitLogin(request, response, 'change');
+    await this.accounts.limitRequest(request, response, 'change');
     const { currentPassword, password } = validate(changePasswordSchema, body);
     await this.accounts.changePassword(request, currentPassword, password);
   }
@@ -203,7 +200,7 @@ export class ApiController {
   @Post('admin/login')
   @HttpCode(200)
   async adminLogin(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    await this.accounts.limitLogin(request, response);
+    await this.accounts.limitRequest(request, response);
     const { email, password } = validate(loginSchema, body);
     const account = await this.accounts.authenticate(email, password);
     if (account.role !== 'admin') throw new UnauthorizedException('E-mail sau parolă incorectă.');
@@ -219,7 +216,7 @@ export class ApiController {
 
   @Post('admin/register')
   async registerAdmin(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
-    await this.accounts.limitLogin(request, response, 'admin-register');
+    await this.accounts.limitRequest(request, response, 'admin-register');
     const { email, password, code } = validate(adminRegistrationSchema, body);
     return { user: await this.accounts.registerAdmin(email, password, code, request, response) };
   }
@@ -240,13 +237,13 @@ export class ApiController {
   @Post('admin/schools')
   async adminCreateSchool(@Req() request: Request, @Body() body: unknown) {
     await this.accounts.require(request, true);
-    return this.db.saveSchool(validate(schoolInputSchema, body));
+    return this.db.saveSchool(validate(schoolEditSchema, body));
   }
 
   @Patch('admin/schools/:id')
   async adminUpdateSchool(@Req() request: Request, @Param('id') id: string, @Body() body: unknown) {
     await this.accounts.require(request, true);
-    return this.db.saveSchool(validate(schoolInputSchema, body), id);
+    return this.db.saveSchool(validate(schoolEditSchema, body), validate(textParam, id));
   }
 
   @Post('admin/offerings')
@@ -258,7 +255,7 @@ export class ApiController {
   @Patch('admin/offerings/:year/:code')
   async adminResults(@Req() request: Request, @Param('year') yearText: string, @Param('code') code: string, @Body() body: unknown) {
     await this.accounts.require(request, true);
-    return this.db.updateResults(validate(yearParam, yearText), code, validate(offeringResultsSchema, body));
+    return this.db.updateResults(validate(yearParam, yearText), validate(textParam, code), validate(offeringResultsSchema, body));
   }
 
   @Patch('admin/offerings/:year/:code/details')
@@ -266,7 +263,7 @@ export class ApiController {
     @Req() request: Request, @Param('year') yearText: string, @Param('code') code: string, @Body() body: unknown
   ) {
     const user = await this.accounts.require(request, true);
-    return this.db.updateOffering(validate(yearParam, yearText), code, validate(offeringDetailsSchema, body), user.id);
+    return this.db.updateOffering(validate(yearParam, yearText), validate(textParam, code), validate(offeringDetailsSchema, body), user.id);
   }
 
   @Post('admin/import/preview')
@@ -289,6 +286,6 @@ export class ApiController {
     const user = await this.accounts.require(request, true);
     const year = validate(z.coerce.number().int().min(2000).max(2100), yearText);
     const { seriesId, comparable } = validate(mappingSchema, body);
-    return this.db.updateMapping(year, code, seriesId, comparable, user.id);
+    return this.db.updateMapping(year, validate(textParam, code), seriesId, comparable, user.id);
   }
 }

@@ -59,6 +59,8 @@ CREATE TABLE IF NOT EXISTS p38_address_cache (
 `;
 
 const catalogLock = 'SELECT pg_advisory_xact_lock(931038, 1)';
+const geocodeCacheLock = 'SELECT pg_advisory_xact_lock(931038, 2)';
+const geocodeCacheCapacity = 10_000;
 const invitationMigration = `
 CREATE TABLE p38_admin_invitations (
   token_hash text PRIMARY KEY,
@@ -203,6 +205,19 @@ export class Database implements OnModuleDestroy {
           INSERT INTO p38_migrations(version) VALUES (5);
         `);
       }
+      const remediationApplied = await client.query('SELECT 1 FROM p38_migrations WHERE version=6');
+      if (!remediationApplied.rowCount) {
+        await client.query(`
+          CREATE TABLE p38_bootstrap_admin (
+            singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+            user_id uuid NOT NULL REFERENCES p38_users(id)
+          );
+          DELETE FROM p38_address_cache;
+          ALTER TABLE p38_address_cache ADD COLUMN expires_at timestamptz NOT NULL;
+          CREATE INDEX p38_address_cache_expiry ON p38_address_cache(expires_at, key);
+          INSERT INTO p38_migrations(version) VALUES (6);
+        `);
+      }
       const seeded = await client.query("SELECT 1 FROM p38_imports WHERE origin='bundled' LIMIT 1");
       if (!seeded.rowCount) await this.writeCatalog(client, catalog.data, null);
     });
@@ -281,14 +296,31 @@ export class Database implements OnModuleDestroy {
     `, [normalized, reordered]);
     const exactSchool = school.rows[0];
     const key = createHash('sha256').update(JSON.stringify([this.addressVersion, normalized, exactSchool])).digest('hex');
-    const cached = await this.query<GeocodedLocation>('SELECT latitude, longitude, precision FROM p38_address_cache WHERE key=$1', [key]);
+    const activeCacheEntry = `
+      SELECT latitude, longitude, precision FROM p38_address_cache WHERE key=$1 AND expires_at>clock_timestamp()
+    `;
+    const cached = await this.query<GeocodedLocation>(activeCacheEntry, [key]);
     if (cached.rows[0]) return cached.rows[0];
     const location: GeocodedLocation | null = exactSchool ? { ...exactSchool, precision: 'address' } :
       this.addresses.get(normalized) ?? (city ? this.locationWithin(normalized, city) : null);
     if (!location) return null;
-    await this.query('INSERT INTO p38_address_cache VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING',
-      [key, location.latitude, location.longitude, location.precision]);
-    return location;
+    return this.transaction(async client => {
+      await client.query(geocodeCacheLock);
+      const current = await client.query<GeocodedLocation>(activeCacheEntry, [key]);
+      if (current.rows[0]) return current.rows[0];
+      await client.query('DELETE FROM p38_address_cache WHERE expires_at<=clock_timestamp()');
+      await client.query(`
+        DELETE FROM p38_address_cache WHERE key IN (
+          SELECT key FROM p38_address_cache ORDER BY expires_at, key
+          LIMIT (SELECT greatest(count(*) - $1 + 1, 0) FROM p38_address_cache)
+        )
+      `, [geocodeCacheCapacity]);
+      await client.query(`
+        INSERT INTO p38_address_cache (key, latitude, longitude, precision, expires_at)
+        VALUES ($1,$2,$3,$4,clock_timestamp() + interval '24 hours')
+      `, [key, location.latitude, location.longitude, location.precision]);
+      return location;
+    });
   }
 
   private locationWithin(address: string, city: string): GeocodedLocation | null {

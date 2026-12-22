@@ -6,7 +6,7 @@ const attemptLimit = 10;
 export class LoginLimit {
   constructor(private readonly db: Database) {}
 
-  async retryAfter(key: string): Promise<number> {
+  async retryAfter(key: string, policy = { windowSeconds, attemptLimit }): Promise<number> {
     // Bound the cleanup per request and leave rows another process is already cleaning.
     await this.db.query(`
       WITH expired AS (
@@ -26,7 +26,7 @@ export class LoginLimit {
       RETURNING CASE WHEN attempts > $3::int
         THEN GREATEST(1, ceil(extract(epoch FROM expires_at - statement_timestamp()))::int)
         ELSE 0 END AS retry_after
-    `, [key, windowSeconds, attemptLimit]);
+    `, [key, policy.windowSeconds, policy.attemptLimit]);
     return window.retry_after;
   }
 }
