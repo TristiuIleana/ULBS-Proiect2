@@ -12,8 +12,8 @@
 - D-021 · Ordinea opțiunilor și verificarea codurilor P38
 - D-022 · Comparabilitatea și limitele estimării P38
 - D-023 · Limitarea autentificării și verificarea gazdei de deploy P38
-- D-024 · Provizionarea administratorilor P38 prin bootstrap și invitații
 - D-025 · Identitatea vizuală a interfeței P38
+- D-026 · Configurația de producție și identitatea administratorului P38
 - D-004 · Salon schedule, split interleaving, waitlist locking and Mailpit
 - D-018 · Prag configurabil pentru modificarea rezervărilor
 - D-007 · Waitlist fără cont și asocierea prin e-mail
@@ -47,10 +47,9 @@
 ## D-020 · Runtime, geocodare și estimări pentru P38
 - **Status:** approved
 - **Date:** 2026-12-08
-- **Confirmed:** 2026-12-10
-- **Rule:** Pentru P38, aplicația NestJS ascultă pe `0.0.0.0:8000`, servește API-ul sub `/api` și interfața React compilată din aceeași imagine Docker. PostgreSQL rulează separat și se conectează prin `DATABASE_URL`. Producția folosește `reverse_proxy app:8000`. Compose local expune aplicația la `localhost:17173`. Geocodarea folosește date locale cu cache și distanță în linie dreaptă. Pentru fiecare an comparabil, lista este riscantă dacă nicio opțiune cu un prag cunoscut nu are pragul strict sub media elevului. Egalitatea și absența istoricului comparabil se afișează ca stări distincte de incertitudine.
+- **Rule:** Pentru P38, aplicația NestJS ascultă pe `0.0.0.0:8000`, servește API-ul sub `/api` și interfața React compilată din aceeași imagine Docker. PostgreSQL rulează separat și se conectează prin `DATABASE_URL`. Producția folosește `reverse_proxy app:8000`. Compose local expune aplicația la `localhost:17173`. Geocodarea folosește date locale cu cache și distanță în linie dreaptă. Geocodarea publică are o cotă separată de 30 de cereri per IP într-o fereastră fixă de un minut de la prima cerere, păstrată în PostgreSQL. Depășirea cotei produce HTTP 429 și `Retry-After`. Intrările cache expiră după 24 de ore, iar scrierile concurente respectă plafonul de 10.000 de intrări. Pentru fiecare an comparabil, lista este riscantă dacă nicio opțiune cu un prag cunoscut nu are pragul strict sub media elevului. Egalitatea și absența istoricului comparabil se afișează ca stări distincte de incertitudine.
 - **Why:** Folosește o singură origine pentru interfață și API, păstrează separarea bazei de date și limitează simularea la concluzii pe care pragurile istorice le pot susține.
-- **Evidence:** Confirmarea explicită a utilizatorului din 2026-12-08. Interviul din 2026-12-09 explică limitele pragurilor când se schimbă oferta, importanța incertitudinii și rolul timpului real de navetă în alegerea liceului. [Întrebarea 5](../../INTERVIEW.md#intrebarea-5) · [Întrebarea 8](../../INTERVIEW.md#intrebarea-8) · [Întrebarea 12](../../INTERVIEW.md#intrebarea-12)
+- **Evidence:** Confirmarea explicită a utilizatorului din 2026-12-08 și aprobarea planului de remediere pentru revizia `79565a5`. Interviul din 2026-12-09 explică limitele pragurilor când se schimbă oferta, importanța incertitudinii și rolul timpului real de navetă în alegerea liceului. [Întrebarea 5](../../INTERVIEW.md#intrebarea-5) · [Întrebarea 8](../../INTERVIEW.md#intrebarea-8) · [Întrebarea 12](../../INTERVIEW.md#intrebarea-12)
 - **Source:** user · confidence high
 
 ---
@@ -88,18 +87,6 @@
 
 ---
 
-## D-024 · Provizionarea administratorilor P38 prin bootstrap și invitații
-- **Status:** approved
-- **Date:** 2026-12-11
-- **Confirmed:** 2026-12-16
-- **Rule:** La pornire, perechea `ADMIN_EMAIL` și `ADMIN_PASSWORD` creează sau actualizează administratorul configurat. Parolele se stochează cu scrypt, iar producția primește valorile din GitHub Secrets. Un administrator autentificat poate emite o invitație pentru o adresă exactă cu domeniul `admin.*`. Codul are o singură utilizare, expiră după 24 de ore și se păstrează ca hash. Înscrierea Admin validează și consumă invitația în tranzacția care creează contul și sesiunea. Înscrierea publică acordă rolul `user` și returnează HTTP 409 dacă adresa are o invitație Admin activă, adică nefolosită și neexpirată. Formularul Admin precompletează adresa din `ADMIN_EMAIL` când este configurată.
-- **Why:** Administratorul inițial poate invita școli, iar rezervarea adresei pe durata invitației permite destinatarului să o valorifice. Acordarea rolului Admin este condiționată de invitația validă.
-- **Evidence:** Planul P38 și propunerea D-024 aprobate explicit de utilizator pe 2026-12-11. Protecția invitațiilor active este implementată în [serviciul de conturi](../../server/src/accounts.ts) și a fost confirmată în actualizarea din 2026-12-16.
-- **Related:** [P38-F-09 · Probele orientative de Bacalaureat](../REQUIREMENTS.md#cerințe-funcționale-obligatorii-must) descrie afișarea în Catalog, în detaliile ofertei și în Comparare. [C-002](CONTRACTS.md#c-002--api-ul-http-p38) leagă contractul răspunsurilor de catalog și al rutelor de cont.
-- **Source:** user · confidence high
-
----
-
 ## D-025 · Identitatea vizuală a interfeței P38
 - **Status:** approved
 - **Date:** 2026-12-16
@@ -107,6 +94,17 @@
 - **Rule:** Interfața P38 folosește tema luminoasă cu accent indigo, tipografia de sistem și tokenurile din [Design P38](../design/DESIGN.md). Interfața pentru elevi și părinți păstrează tema luminoasă indiferent de preferința sistemului.
 - **Why:** Catalogul, simulatorul și ecranele de administrare folosesc aceleași repere vizuale și aceleași semnificații pentru stările de admitere.
 - **Evidence:** [Design P38](../design/DESIGN.md), [stilurile implementate](../../frontend/src/styles.css) și confirmarea utilizatorului din 2026-12-16.
+- **Source:** user · confidence high
+
+---
+
+## D-026 · Configurația de producție și identitatea administratorului P38
+- **Status:** approved
+- **Date:** 2026-12-17
+- **Confirmed:** 2026-12-17
+- **Rule:** Deploy-ul verifică perechile Admin și SMTP complete și valide înainte de publicare, iar runtime-ul marcat pentru producție le verifică înainte de inițializare. Producția primește valorile din GitHub Secrets. Bootstrap-ul este legat de un ID persistent, iar schimbarea adresei ori a parolei revocă sesiunile și codurile de resetare în tranzacția actualizării. Prima actualizare a unei baze cu administratori existenți cere identificarea explicită a administratorului de bootstrap anterior. Înscrierea publică acordă rolul `user` și respinge adresele din domenii `admin.*`, adresa de bootstrap și adresele cu invitație activă. Formularul Admin precompletează adresa din `ADMIN_EMAIL` când este configurată. Administratorii pot invita adrese disponibile din domenii `admin.*`. Codul are o singură utilizare, expiră după 24 de ore și se păstrează ca hash. Valabilitatea și consumarea codului se verifică în tranzacția care creează contul Admin și sesiunea. Parolele se stochează cu scrypt.
+- **Why:** Configurația absentă oprește livrarea înainte de publicare, iar schimbarea identității revocă accesul anterior. Rezervarea adreselor evită ocuparea lor prin înscriere publică.
+- **Evidence:** Aprobarea explicită a planului de remediere în șapte pași pentru revizia `79565a5`.
 - **Source:** user · confidence high
 
 ---

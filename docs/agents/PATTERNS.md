@@ -32,6 +32,7 @@
 - PATTERN-025 · Grupează contextul și acțiunea principală în antetul paginii · candidate
 - PATTERN-026 · Partajează contoarele de rate limit prin PostgreSQL · candidate
 - PATTERN-027 · Rulează CI reutilizabil înainte de publicare · candidate
+- PATTERN-028 · Verifică aceeași configurație înainte de publicare și la pornire · candidate
 
 ### [Test database](patterns/test-database.md)
 - PATTERN-016 · Izolează testele PostgreSQL care simulează timpul · candidate
@@ -266,3 +267,11 @@
 - **Example:** [CI](../../.github/workflows/ci.yml) · [Publish and deploy](../../.github/workflows/deploy.yml)
 - **Why:** Verificările și publicarea folosesc același commit, iar eșecul unei verificări oprește construirea imaginii de deploy.
 - **Source:** Remedierea fluxului de livrare P38 · confidence high
+
+## PATTERN-028 · Verifică aceeași configurație înainte de publicare și la pornire
+- **Status:** candidate
+- **Use when:** O imagine și procesul de deploy folosesc aceleași variabile obligatorii de producție.
+- **How:** Rulează validatorul imaginii cu acces la variabilele de producție înainte de publicare. Apelează aceeași validare la pornire, înainte de inițializarea serviciilor.
+- **Example:** [Validarea P38](../../server/src/account-config.ts) · [Deploy P38](../../.github/workflows/deploy.yml)
+- **Why:** Reduce diferențele dintre verificarea din workflow și cea din runtime.
+- **Source:** Remedierea de securitate P38 · confidence high

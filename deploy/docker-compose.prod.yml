@@ -1,7 +1,9 @@
 services:
   app:
     environment:
+      - P38_DEPLOYMENT=production
       - ADMIN_EMAIL
       - ADMIN_PASSWORD
+      - P38_PREVIOUS_BOOTSTRAP_EMAIL
       - P38_RESET_SMTP_URL
       - P38_RESET_FROM

@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'no
 import { promisify } from 'node:util';
 import { Request, Response } from 'express';
 import type { PoolClient } from 'pg';
+import { adminConfiguration, productionDeployment } from './account-config';
 import { Database } from './database';
 import { LoginLimit } from './login-limit';
 import { PasswordResetMail } from './password-reset-mail';
@@ -13,6 +14,7 @@ const sessionLifetime = 7 * 24 * 60 * 60 * 1000;
 const adminDomain = /@admin\./;
 const invalidReset = 'Codul de resetare este invalid sau a expirat.';
 const registrationConflict = 'Adresa de e-mail nu este disponibilă pentru înregistrare.';
+const geocodeLimit = { windowSeconds: 60, attemptLimit: 30 };
 
 interface Account {
   id: string;
@@ -62,6 +64,7 @@ export class Accounts {
   }
 
   async register(email: string, password: string) {
+    if (adminDomain.test(email) || email === adminConfiguration()?.email) throw new ConflictException(registrationConflict);
     return this.db.transaction(async client => {
       await this.lockRegistration(client, email);
       const unavailable = await client.query(`
@@ -99,6 +102,8 @@ export class Accounts {
     const code = randomBytes(32).toString('hex');
     const { rows } = await this.db.transaction(async client => {
       await this.lockRegistration(client, email);
+      const existing = await client.query('SELECT 1 FROM p38_users WHERE email=$1', [email]);
+      if (existing.rowCount || email === adminConfiguration()?.email) throw new ConflictException(registrationConflict);
       return client.query<{ expires_at: Date }>(`
         INSERT INTO p38_admin_invitations (token_hash, email, expires_at)
         VALUES ($1,$2,clock_timestamp() + interval '24 hours') RETURNING expires_at
@@ -129,13 +134,16 @@ export class Accounts {
     return user;
   }
 
-  async limitLogin(request: Request, response: Response,
-    action: 'login' | 'register' | 'admin-register' | 'reset' | 'confirm' | 'change' = 'login') {
+  async limitRequest(request: Request, response: Response,
+    action: 'login' | 'register' | 'admin-register' | 'reset' | 'confirm' | 'change' | 'geocode' = 'login') {
     const ip = request.ip ?? request.socket.remoteAddress ?? '';
-    const retryAfter = await this.loginLimit.retryAfter(hashToken(`${action}:${ip}`));
+    const retryAfter = await this.loginLimit.retryAfter(hashToken(`${action}:${ip}`),
+      action === 'geocode' ? geocodeLimit : undefined);
     if (retryAfter === 0) return;
     response.setHeader('Retry-After', String(retryAfter));
-    throw new HttpException('Prea multe încercări de autentificare. Încearcă din nou mai târziu.',
+    const message = action === 'geocode' ? 'Prea multe cereri de geocodare. Încearcă din nou mai târziu.' :
+      'Prea multe încercări de autentificare. Încearcă din nou mai târziu.';
+    throw new HttpException(message,
       HttpStatus.TOO_MANY_REQUESTS);
   }
 
@@ -261,31 +269,50 @@ export class Accounts {
   }
 
   async bootstrapAdmin() {
-    const configured = process.env.ADMIN_EMAIL !== undefined || process.env.ADMIN_PASSWORD !== undefined;
-    const rawEmail = configured ? process.env.ADMIN_EMAIL : process.env.P38_ADMIN_EMAIL;
-    const password = configured ? process.env.ADMIN_PASSWORD : process.env.P38_ADMIN_PASSWORD;
-    if (rawEmail === undefined && password === undefined) return;
-    const email = rawEmail?.trim().toLowerCase();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password || password.length < 12 || password.length > 200) {
-      throw new Error('P38 admin bootstrap requires a valid email and a 12–200 character password');
-    }
+    const configuration = adminConfiguration();
+    if (!configuration) return;
+    const { email, password, previous, primary } = configuration;
     await this.db.transaction(async (client) => {
-      const inserted = await client.query(`
-        INSERT INTO p38_users(id,email,password_hash,role) VALUES ($1,$2,$3,'admin')
-        ON CONFLICT (email) DO NOTHING
-      `, [randomUUID(), email, await passwordHash(password)]);
-      if (inserted.rowCount) return;
-      const { rows: [account] } = await client.query<Pick<AccountRecord, 'id' | 'role' | 'password_hash'>>(
-        'SELECT id, role, password_hash FROM p38_users WHERE email=$1 FOR UPDATE', [email]);
-      if (!configured) {
-        if (account.role !== 'admin') throw new Error('P38 admin bootstrap conflicts with an existing user');
-        return;
-      }
-      if (account.role === 'admin' && await verifyPassword(password, account.password_hash)) return;
-      await client.query("UPDATE p38_users SET role='admin', password_hash=$2 WHERE id=$1",
-        [account.id, await passwordHash(password)]);
+      await client.query('SELECT pg_advisory_xact_lock(931038, 3)');
+      await this.lockRegistration(client, email);
+      const account = await this.bootstrapAccount(client, email, password, previous);
+      if (!primary || (account.email === email && await verifyPassword(password, account.password_hash))) return;
+      const collision = await client.query('SELECT 1 FROM p38_users WHERE email=$1 AND id<>$2', [email, account.id]);
+      if (collision.rowCount) throw new Error('P38 admin bootstrap address is already in use.');
+      await client.query('UPDATE p38_users SET email=$2, password_hash=$3 WHERE id=$1',
+        [account.id, email, await passwordHash(password)]);
+      await client.query('DELETE FROM p38_admin_invitations WHERE email=$1', [email]);
       await client.query('DELETE FROM p38_password_resets WHERE user_id=$1', [account.id]);
       await client.query('DELETE FROM p38_sessions WHERE user_id=$1', [account.id]);
     });
+  }
+
+  private async bootstrapAccount(client: PoolClient, email: string, password: string, previous?: string) {
+    type BootstrapAccount = Pick<AccountRecord, 'id' | 'email' | 'role' | 'password_hash'>;
+    const { rows: [tracked] } = await client.query<BootstrapAccount>(`
+      SELECT u.id, u.email, u.role, u.password_hash FROM p38_bootstrap_admin b
+      JOIN p38_users u ON u.id=b.user_id FOR UPDATE OF u
+    `);
+    if (tracked) {
+      if (tracked.role !== 'admin') throw new Error('P38 admin bootstrap requires the tracked account to be an administrator.');
+      return tracked;
+    }
+
+    const existing = await client.query("SELECT 1 FROM p38_users WHERE role='admin' LIMIT 1");
+    if (existing.rowCount && productionDeployment() && !previous) {
+      throw new Error('P38 admin bootstrap requires P38_PREVIOUS_BOOTSTRAP_EMAIL for the first upgrade.');
+    }
+    const { rows: [candidate] } = await client.query<BootstrapAccount>(
+      'SELECT id, email, role, password_hash FROM p38_users WHERE email=$1 FOR UPDATE', [previous ?? email]);
+    if (candidate?.role === 'user' || (previous && !candidate)) {
+      throw new Error('P38 admin bootstrap requires a verified existing administrator or an unused address.');
+    }
+    const account = candidate ?? (await client.query<BootstrapAccount>(`
+      INSERT INTO p38_users(id,email,password_hash,role) VALUES ($1,$2,$3,'admin')
+      RETURNING id, email, role, password_hash
+    `, [randomUUID(), email, await passwordHash(password)])).rows[0];
+    await client.query('INSERT INTO p38_bootstrap_admin(user_id) VALUES ($1)', [account.id]);
+    await client.query('DELETE FROM p38_admin_invitations WHERE email=$1', [account.email]);
+    return account;
   }
 }

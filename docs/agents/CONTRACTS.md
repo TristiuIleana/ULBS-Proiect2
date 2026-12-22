@@ -31,7 +31,7 @@
 - **Interface:** Rutele HTTP sub `/api`, servite de aplicația NestJS la aceeași origine ca interfața React.
 - **Consumers:** [Clientul React](../../frontend/src/api.ts) și [verificările smoke](../../scripts/smoke.sh).
 - **Shape:** [Referința API](../API.md) documentează rutele, metodele, cererile, răspunsurile și erorile.
-- **Rules:** Sesiunea este transmisă prin cookie, iar serverul verifică accesul la rutele protejate. Mediile și marjele circulă ca șiruri zecimale. Datele despre Bacalaureat au caracter orientativ.
+- **Rules:** Sesiunea este transmisă prin cookie, iar serverul verifică accesul la rutele protejate. Înscrierea publică la o adresă rezervată și emiterea unei invitații pentru o adresă ocupată produc HTTP 409. Geocodarea publică produce HTTP 429 cu `Retry-After` la depășirea cotei. Mediile și marjele circulă ca șiruri zecimale. Datele despre Bacalaureat au caracter orientativ.
 - **Evidence:** [Controllerul API](../../server/src/api.ts), [inițializarea HTTP](../../server/src/main.ts) și [testele de integrare](../../server/test/api.test.cjs).
 - **Source:** Implementarea și cererea de documentare P38 · confidence high
 

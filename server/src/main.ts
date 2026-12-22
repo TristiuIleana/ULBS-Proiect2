@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { NextFunction, Request, Response } from 'express';
 import { resolve } from 'node:path';
+import { validateAccountConfiguration } from './account-config';
 import { ApiController } from './api';
 import { Accounts, sessionToken } from './accounts';
 import { Database } from './database';
@@ -41,6 +42,7 @@ class WebController {
 class AppModule {}
 
 export async function createApplication() {
+  validateAccountConfiguration();
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     abortOnError: false, logger: ['error', 'warn']
   });
@@ -94,7 +96,7 @@ async function main() {
 
 if (require.main === module) {
   main().catch((error: unknown) => {
-    if (error instanceof Error && (error.message.startsWith('Bundled catalog') || error.message.startsWith('P38 admin'))) {
+    if (error instanceof Error && /^(Bundled catalog|P38 admin|P38 password recovery)/.test(error.message)) {
       console.error(error.message);
     } else {
       console.error('P38 startup failed. Check DATABASE_URL, migration permissions and bundled data.');
